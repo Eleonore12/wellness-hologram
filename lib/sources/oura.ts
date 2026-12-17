@@ -1,0 +1,167 @@
+import type { DailyRecord, OuraTokens, TagEvent, Workout } from '../types';
+import { workoutKind } from './kinds';
+
+const AUTH_URL = 'https://cloud.ouraring.com/oauth/authorize';
+const TOKEN_URL = 'https://api.ouraring.com/oauth/token';
+const API = 'https://api.ouraring.com/v2/usercollection/';
+export const OURA_SCOPES = 'email personal daily heartrate workout tag session';
+
+const env = (k: string) => {
+  const v = process.env[k];
+  if (!v) throw new Error(`Variable ${k} manquante (voir .env.example).`);
+  return v;
+};
+
+export const ouraConfigured = () => Boolean(process.env.OURA_CLIENT_ID && process.env.OURA_CLIENT_SECRET && process.env.OURA_REDIRECT_URI);
+
+export const authorizeUrl = (state: string) => {
+  const u = new URL(AUTH_URL);
+  u.searchParams.set('response_type', 'code');
+  u.searchParams.set('client_id', env('OURA_CLIENT_ID'));
+  u.searchParams.set('redirect_uri', env('OURA_REDIRECT_URI'));
+  u.searchParams.set('scope', OURA_SCOPES);
+  u.searchParams.set('state', state);
+  return u.toString();
+};
+
+async function tokenRequest(body: Record<string, string>): Promise<OuraTokens> {
+  const res = await fetch(TOKEN_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ ...body, client_id: env('OURA_CLIENT_ID'), client_secret: env('OURA_CLIENT_SECRET') }),
+  });
+  if (!res.ok) throw new Error(`Oura a refusé la demande de jeton (${res.status}).`);
+  const j = await res.json();
+  return { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Date.now() + (Number(j.expires_in) || 3600) * 1000, scope: typeof j.scope === 'string' ? j.scope : undefined };
+}
+
+export const exchangeCode = (code: string) => tokenRequest({ grant_type: 'authorization_code', code, redirect_uri: env('OURA_REDIRECT_URI') });
+export const refreshTokens = async (t: OuraTokens) => { const n = await tokenRequest({ grant_type: 'refresh_token', refresh_token: t.refresh_token }); return { ...n, scope: n.scope ?? t.scope }; };
+
+/** Renvoie des jetons valides, rafraîchis si besoin, et indique s'ils ont changé. */
+export async function freshTokens(t: OuraTokens): Promise<{ tokens: OuraTokens; changed: boolean }> {
+  if (t.expires_at - Date.now() > 5 * 60 * 1000) return { tokens: t, changed: false };
+  return { tokens: await refreshTokens(t), changed: true };
+}
+
+async function collection(token: string, name: string, start: string, end: string): Promise<any[]> {
+  const out: any[] = [];
+  let next: string | null = null;
+  do {
+    const u = new URL(API + name);
+    u.searchParams.set('start_date', start);
+    u.searchParams.set('end_date', end);
+    if (next) u.searchParams.set('next_token', next);
+    const res = await fetch(u, { headers: { Authorization: `Bearer ${token}` } });
+    if (!res.ok) {
+      const detail = (await res.text().catch(() => '')).slice(0, 120);
+      throw new Error(`Oura ${name} : erreur ${res.status}${detail ? ` (${detail})` : ''}`);
+    }
+    const j = await res.json();
+    out.push(...(j.data ?? []));
+    next = j.next_token ?? null;
+  } while (next);
+  return out;
+}
+
+export interface OuraRaw {
+  dailyActivity: any[];
+  dailyReadiness: any[];
+  sleep: any[];
+  workouts: any[];
+  tags: any[];
+  vo2: any[];
+  cardioAge: any[];
+}
+
+export async function fetchOura(token: string, start: string, end: string, diag: string[] = []): Promise<OuraRaw> {
+  const opt = (p: Promise<any[]>) => p.catch((e) => { diag.push(String((e as Error).message)); return [] as any[]; });
+  // Vérifie d'abord que le jeton est accepté : une erreur claire vaut mieux que des listes vides.
+  const me = await fetch(API + 'personal_info', { headers: { Authorization: `Bearer ${token}` } });
+  if (!me.ok) throw new Error(`Oura refuse l'accès (${me.status}). Reconnecte Oura et vérifie ton abonnement.`);
+  const info = await me.json().catch(() => ({}));
+  diag.push(`compte ${info?.email ?? '(e-mail non partagé)'}`);
+  const [dailyActivity, dailyReadiness, sleep, workouts, tags, vo2, cardioAge] = await Promise.all([
+    collection(token, 'daily_activity', start, end),
+    opt(collection(token, 'daily_readiness', start, end)),
+    collection(token, 'sleep', start, end),
+    opt(collection(token, 'workout', start, end)),
+    opt(collection(token, 'enhanced_tag', start, end)),
+    opt(collection(token, 'vO2_max', start, end)),
+    opt(collection(token, 'daily_cardiovascular_age', start, end)),
+  ]);
+  return { dailyActivity, dailyReadiness, sleep, workouts, tags, vo2, cardioAge };
+}
+
+/** Heure locale HH:MM d'un horodatage ISO qui porte son décalage (format Oura). */
+export const localTime = (iso: string | undefined) => (iso && iso.length >= 16 ? iso.slice(11, 16) : undefined);
+
+/** Plus longue suite de tranches « inactif » (classe 2) dans la chaîne de 5 min d'Oura, en minutes. */
+export function longestInactive(class5: string | undefined): number | undefined {
+  if (!class5) return undefined;
+  let best = 0, run = 0;
+  for (const c of class5) { run = c === '2' ? run + 1 : 0; if (run > best) best = run; }
+  return best * 5;
+}
+
+export function ouraWorkout(w: any): Workout {
+  const minutes = Math.max(0, Math.round((Date.parse(w.end_datetime) - Date.parse(w.start_datetime)) / 60000)) || 0;
+  const label = String(w.activity ?? 'activity');
+  return { source: 'oura', kind: workoutKind(label), label, time: localTime(w.start_datetime) ?? '12:00', minutes };
+}
+
+const TAGS: [TagEvent['kind'], RegExp][] = [
+  ['coffee', /caffeine|coffee|caf[eé]/i],
+  ['alcohol', /alcohol|alcool|wine|vin\b|beer|bi[eè]re/i],
+  ['sauna', /sauna/i],
+  ['cold', /cold|ice|froid|glace|plunge/i],
+];
+
+/** Transforme les collections Oura en journées. */
+export function normalizeOura(raw: OuraRaw): DailyRecord[] {
+  const days = new Map<string, DailyRecord>();
+  const at = (day: string) => {
+    if (!days.has(day)) days.set(day, { day, workouts: [], tags: [] });
+    return days.get(day)!;
+  };
+  for (const a of raw.dailyActivity) {
+    const d = at(a.day);
+    if (a.steps != null) d.steps = a.steps;
+    if (a.sedentary_time != null) d.sedentaryMin = Math.round(a.sedentary_time / 60);
+    if (a.inactivity_alerts != null) d.inactivityAlerts = a.inactivity_alerts;
+    const s = longestInactive(a.class_5_min);
+    if (s != null) d.sitMaxMin = s;
+  }
+  for (const r of raw.dailyReadiness) {
+    const d = at(r.day);
+    if (r.score != null) d.readiness = r.score;
+    if (r.temperature_deviation != null) d.tempDev = Math.round(r.temperature_deviation * 100) / 100;
+  }
+  const longest = new Map<string, any>();
+  for (const s of raw.sleep) {
+    if (s.type && !['long_sleep', 'sleep'].includes(s.type)) continue;
+    const cur = longest.get(s.day);
+    if (!cur || (s.total_sleep_duration ?? 0) > (cur.total_sleep_duration ?? 0)) longest.set(s.day, s);
+  }
+  for (const [day, s] of longest) {
+    const d = at(day);
+    if (s.total_sleep_duration != null) d.sleepMin = Math.round(s.total_sleep_duration / 60);
+    if (s.deep_sleep_duration != null) d.deepMin = Math.round(s.deep_sleep_duration / 60);
+    const bt = localTime(s.bedtime_start);
+    if (bt) d.bedtime = bt;
+    if (s.average_hrv != null) d.hrvMs = Math.round(s.average_hrv);
+    if (s.lowest_heart_rate != null) d.restingHr = s.lowest_heart_rate;
+    if (s.average_breath != null) d.respRate = Math.round(s.average_breath * 10) / 10;
+    if (d.tempDev == null && s.readiness?.temperature_deviation != null) d.tempDev = Math.round(s.readiness.temperature_deviation * 100) / 100;
+  }
+  for (const w of raw.workouts) at(w.day).workouts.push(ouraWorkout(w));
+  for (const t of raw.tags) {
+    const label = `${t.tag_type_code ?? ''} ${t.custom_name ?? ''}`;
+    const hit = TAGS.find(([, re]) => re.test(label));
+    const day = t.start_day ?? String(t.start_time ?? '').slice(0, 10);
+    if (hit && day) at(day).tags.push({ kind: hit[0], time: localTime(t.start_time) ?? '12:00' });
+  }
+  for (const v of raw.vo2) if (v.vo2_max != null) at(v.day).vo2max = v.vo2_max;
+  for (const c of raw.cardioAge) if (c.vascular_age != null) at(c.day).vascularAge = c.vascular_age;
+  return [...days.values()].sort((a, b) => a.day.localeCompare(b.day));
+}

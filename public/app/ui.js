@@ -1,0 +1,336 @@
+/* Wellness Hologram — interface, scène 3D, synchro et démarrage. Scripts classiques chargés dans l'ordre : core.js puis ui.js. */
+'use strict';
+/* ---------- rendu : interface ---------- */
+let sel={t:'a',id:'sauna'},A=[],ST={};
+const ic=(n,c)=>`<svg class="i${c?' '+c:''}"><use href="#i-${n}"/></svg>`;
+const stOf=v=>v>0?'pos':v<0?'neg':'neu';
+const evM=g=>{const n={A:3,B:2,C:1}[g]||1;return `<span class="ev" title="${T('Niveau de preuve','Evidence level')} ${g}">${[6,9,12].map((h,i)=>`<i style="height:${h}px" class="${i<n?'on':''}"></i>`).join('')}</span>`};
+const swatch=(i)=>`<svg class="ln" viewBox="0 0 22 10"><path d="M1 5h20" stroke="var(--c)" stroke-width="2" ${i.kind==='Mesuré'?'':'stroke-dasharray="4 3"'} stroke-linecap="round"/></svg>`;
+function timeOf(a,d){const id=a.id;if(a.at)return a.at;
+ if(id==='sleep')return'07:00';if(id==='cafe')return d.coffees[0];if(id==='matin')return d.times.d3k2||'08:10';
+ if(id==='sauna')return d.sauna.time;if(id==='cold')return d.cold.time;
+ if(id==='nut')return'13:00';if(id==='soir')return hmc(mins(bedOf(d))-45);if(id==='alc')return'20:30';return null}
+function gauge(lab,v,max,txt,cl,mark){const w=Math.min(100,v/max*100);return `<div class="g ${cl}"><span>${esc(lab)}</span><div class="bar"><s style="width:${w}%"></s>${mark!=null?`<u style="left:${Math.min(100,mark/max*100)}%"></u>`:''}</div><b>${esc(txt)}</b></div>`}
+function renderTimeline(){
+ const d=DAYS[state.cur];A.forEach(a=>{a.at=timeOf(a,d)});
+ A.sort((x,y)=>(x.at?mins(x.at):2000+(x.id==='pas'?1:0))-(y.at?mins(y.at):2000+(y.id==='pas'?1:0)));
+ $('rcount').textContent=A.length+' actions';
+ const tl=$('tl');tl.innerHTML=A.map(a=>`<li><button class="${a.st}" data-a="${a.id}" aria-pressed="${sel.t==='a'&&sel.id===a.id}"><time>${a.at||T('jour','day')}</time><i class="node"></i><div><b>${esc(a.l)}</b><span>${esc(a.sub)}</span></div></button></li>`).join('');
+ if(matchMedia('(max-width:759px)').matches){const b=tl.querySelector('[aria-pressed=true]');if(b)tl.scrollLeft=b.parentNode.offsetLeft-tl.clientWidth/2+b.parentNode.offsetWidth/2}}
+function renderSys(){$('sys').innerHTML=SYS.map(s=>`<button class="${ST[s.id].st}" data-s="${s.id}" aria-pressed="${sel.t==='s'&&sel.id===s.id}"><b>${esc(s.n)}</b><s></s><small>${STL[ST[s.id].st]}</small></button>`).join('')}
+const vLab=v=>v>1?T('Très positif','Very positive'):v>0?T('Positif','Positive'):v<-1?T('Très négatif','Very negative'):v<0?T('Négatif','Negative'):T('Neutre','Neutral');
+const impLi=(i,lab,btn)=>`<li class="${stOf(i.v)}">${btn?`<button data-a="${btn}">`:''}${swatch(i)}<div class="t"><b>${esc(lab)}</b><em>${vLab(i.v)}</em></div><p>${esc(i.text)}</p><div class="meta"><span>${i.kind==='Mesuré'?T('Mesuré par Oura','Measured by Oura'):T('Attendu selon la littérature','Expected from the literature')}</span>${evM(i.grade)}<span>${T('Preuve','Evidence')} ${i.grade}</span>${i.ref?refA(i.ref):''}</div>${btn?'</button>':''}</li>`;
+function renderCard(){
+ const d=DAYS[state.cur];let h='';
+ if(sel.t==='a'){const a=A.find(x=>x.id===sel.id)||A[0];if(!a)return;sel.id=a.id;
+  h=`<div class="ph ${a.st}"><span class="st"><i></i>${STL[a.st]}${a.at?' · '+hh(a.at):''}</span><h3>${esc(a.l)}</h3><p>${esc(a.q)}</p></div><div class="pb"><h4>${T('Impact sur le corps','Impact on the body')}</h4><ul class="imp">${a.im.map(i=>impLi(i,SN[i.sys])).join('')}</ul><div class="reco">${ic('go')}<h4>${T('À faire','To do')}</h4><p>${esc(a.reco)}</p></div>`;
+  if(a.id==='matin')h+=`<h4 style="margin-top:20px">${T('Saturation sur 28 jours','Saturation over 28 days')}</h4><div class="gs" style="margin-top:10px">${['crea','omega','d3k2'].map(id=>{const c=satCount(d.date,id);return gauge(PN(id),c,28,c+'/28',c>=24?'pos':'mix')}).join('')}</div>`;
+  h+='</div>'}
+ else{const s=SYS.find(x=>x.id===sel.id),st=ST[s.id],rel=[];A.forEach(a=>a.im.forEach(i=>{if(i.sys===s.id)rel.push([a,i])}));
+  const sl=d.sleep||{},tv=(sl.temp>=0?'+':'')+fr(sl.temp||0,2);
+  const meas={ner:T(`HRV ${sl.hrv} ms, moyenne ${sl.hrv30}`,`HRV ${sl.hrv} ms, average ${sl.hrv30}`),coe:T(`FC au repos ${sl.rhr} bpm, moyenne ${sl.rhr30}`,`Resting HR ${sl.rhr} bpm, average ${sl.rhr30}`),imm:T(`Température ${tv} °C`,`Temperature ${tv} °C`),res:T('Fréquence respiratoire 14,6 par min','Respiratory rate 14.6 per min'),met:fr(d.steps)+T(' pas',' steps'),mus:d.sessions.length?d.sessions.map(x=>({muscu:T('musculation','strength'),hiit:'HIIT',course:T('course','run')}[x.type])).join(', '):T('aucune séance','no session'),hor:T(`Coucher à ${hh(bedOf(d))}`,`Bedtime ${bedOf(d)}`)}[s.id];
+  const measOk=d.sleep||['met','mus'].includes(s.id);
+  const neg=rel.filter(([,i])=>i.v<0),n=rel.length;
+  h=`<div class="ph ${st.st}"><span class="st"><i></i>${STL[st.st]} ${T('aujourd’hui','today')}</span><h3>${esc(s.n)}</h3><p>${esc(s.sub)} · ${s.sig?esc(measOk&&meas?meas:s.sig):T('aucun signal mesuré, effets attendus seulement','no measured signal, expected effects only')}</p></div><div class="pb"><h4>${T(`${n} action${n>1?'s':''} aujourd’hui`,`${n} action${n>1?'s':''} today`)}</h4><ul class="imp">${rel.map(([a,i])=>impLi(i,a.l,a.id)).join('')||`<li class="neu"><span></span><p>${T('Aucune action ne touche ce système aujourd’hui.','No action affects this system today.')}</p></li>`}</ul>${neg.length?`<div class="reco">${ic('go')}<h4>${T('Levier','Lever')}</h4><p>${esc(neg.map(([a])=>a.reco).join(' '))}</p></div>`:''}</div>`}
+ $('card').innerHTML=h}
+const dayState=d=>{const sc=dayScore(sysStates(actions(d)));return sc>=4?'pos':sc>=1?'mix':'neg'};
+let weekEnd=TODAY;
+function renderHeader(){const d=fromKey(state.cur),c={pos:0,mix:0,neg:0,neu:0};for(const k in ST)c[ST[k].st]++;
+ $('dtitle').textContent=LG==='en'?`${WD[d.getDay()]} ${d.getDate()} ${MO[d.getMonth()]}`:`${WD[d.getDay()][0].toUpperCase()+WD[d.getDay()].slice(1)} ${d.getDate()} ${MO[d.getMonth()]}`;
+ const lab=LG==='en'?{pos:'positive',mix:'mixed',neg:'negative',neu:'neutral'}:{pos:'en positif',mix:'mitigé'+(c.mix>1?'s':''),neg:'en négatif',neu:'neutre'+(c.neu>1?'s':'')};
+ const parts=['pos','mix','neg','neu'].filter(k=>c[k]).map(k=>`<b>${c[k]}</b> ${lab[k]}`);
+ $('dsum').innerHTML=parts.join(', ')+T(' sur 10 systèmes',' across 10 systems')+(state.cur===TK?T(' · aujourd’hui',' · today'):'');
+ let h='';for(let i=6;i>=0;i--){const x=addD(weekEnd,-i),k=key(x),dd=DAYS[k];h+=`<button data-d="${k}" class="${dd?dayState(dd):''}" ${dd?'':'disabled'} ${k===state.cur?'aria-current="date"':''} aria-label="${x.getDate()} ${MO[x.getMonth()]}"><small>${WD[x.getDay()].slice(0,3)}</small><b>${x.getDate()}</b><u></u></button>`}
+ $('days').innerHTML=h;$('wn').disabled=key(weekEnd)>=TK;$('wp').disabled=!DAYS[key(addD(weekEnd,-7))]}
+function renderChecklist(){
+ const d=DAYS[state.cur],c=d.checks,row=id=>{const p=P[id],q=c[id]||0,on=q>0;
+  const trg=p.trig==='heat'?(d.sauna?T('Après le sauna de ','After the sauna at ')+hh(d.sauna.time):T('Après la séance','After the session')):T('Après la muscu','After strength training');
+  const sub=p.grp==='freq'?`${weekCount(d.date,id)}/${p.target} ${T('cette semaine','this week')} · ${PD(id)}`:p.trig?`<em>${trg}</em> · ${PD(id)}`:PD(id);
+  return `<div class="row"><button class="tick" data-t="${id}" aria-pressed="${on}" aria-label="${esc(PN(id))}"><i>${ic('ok')}</i></button><div><b>${esc(PN(id))}</b><span>${sub}${on&&d.times[id]?T(' · pris à ',' · taken at ')+hh(d.times[id]):''}</span></div><div class="stp"><button data-m="${id}" aria-label="${T('Moins','Less')}">${ic('min')}</button><output>${q||p.def}</output><button data-p="${id}" aria-label="${T('Plus','More')}">${ic('plus')}</button></div></div>`};
+ const g=(t,ids,btn)=>ids.length?`<div class="grp"><h3>${t}${btn?`<button class="all" data-all="${btn}">${T('Tout cocher','Tick all')}</button>`:''}</h3>${ids.map(row).join('')}</div>`:'';
+ const trig=Object.keys(P).filter(id=>P[id].grp==='trig'&&(P[id].trig==='heat'?(d.sauna||d.sessions.length):d.sessions.some(s=>s.type==='muscu')));
+ const n=d.coffees.length;
+ $('ck').innerHTML=g(T('Matin','Morning'),['d3k2','vitc','crea','omega','bresil'],'matin')+g(T('À fréquence cible','Target frequency'),['mct','qualia'])+
+  `<div class="grp"><h3>${T('Café','Coffee')}</h3><div class="row"><span></span><div><b>${T(`${n} café${n>1?'s':''}`,`${n} coffee${n>1?'s':''}`)}</b><span>${d.coffees.map(hh).join(' · ')||T('aucun','none')} · ${T(`environ ${CAF} mg chacun`,`about ${CAF} mg each`)}</span></div><div class="stp"><button data-cm aria-label="${T('Retirer un café','Remove a coffee')}">${ic('min')}</button><output>${n}</output><button data-cp aria-label="${T('Ajouter un café','Add a coffee')}">${ic('plus')}</button></div></div></div>`+manualGroup(d)+
+  g(T('Après l’effort','After exercise'),trig)+g(T('Soir','Evening'),['mag','mela'],'soir')}
+function renderNutrients(){const n=nutrients(DAYS[state.cur]);
+ const L=[[T('Vitamine D','Vitamin D'),n.vitD||0,100,fr(n.vitD||0)+' / 100 µg',(n.vitD||0)>=90?'mix':'pos',100],[T('Caféine','Caffeine'),n.caf,450,fr(n.caf)+' / 400 mg',n.caf>400?'neg':'pos',400],[T('Magnésium','Magnesium'),n.mg||0,300,fr(n.mg||0)+' / 250 mg',(n.mg||0)>250?'mix':'pos',250],[T('Vitamine B6','Vitamin B6'),n.b6||0,12,fr(n.b6||0,1)+' / 12 mg','pos',12],[T('Protéines','Protein'),n.protTot,PT[1]*1.1,fr(n.protTot)+' / '+fr(PT[0])+' g',n.protTot>=PT[0]?'pos':'mix',PT[0]],[T('Vitamine C','Vitamin C'),n.vitC||0,800,fr(n.vitC||0)+' mg','pos',null],['EPA + DHA',(n.epa||0)+(n.dha||0),1000,fr((n.epa||0)+(n.dha||0))+' mg','pos',null],['Sodium',n.na||0,600,fr(n.na||0)+' mg','neu',null]];
+ $('nut').innerHTML=L.map(x=>gauge(...x)).join('')}
+let calM=new Date(TODAY.getFullYear(),TODAY.getMonth(),1);
+function renderCal(){const y=calM.getFullYear(),m=calM.getMonth(),first=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate();
+ $('mt').textContent=MO[m][0].toUpperCase()+MO[m].slice(1)+' '+y;
+ let h=(LG==='en'?['Mon','Tue','Wed','Thu','Fri','Sat','Sun']:['lun','mar','mer','jeu','ven','sam','dim']).map(x=>`<span class="wd">${x}</span>`).join('')+'<span></span>'.repeat(first);
+ for(let i=1;i<=n;i++){const k=y+'-'+pad(m+1)+'-'+pad(i),d=DAYS[k],c=d?dayState(d):'';h+=`<button data-d="${k}" class="${c}" ${d?'':'disabled'} aria-pressed="${k===state.cur}" aria-label="${i} ${MO[m]}">${i}</button>`}
+ $('cal').innerHTML=h;$('mx').disabled=y===TODAY.getFullYear()&&m===TODAY.getMonth();$('mp').disabled=key(new Date(y,m,1))<=Object.keys(DAYS).sort()[0]}
+function renderLog(){const d=fromKey(state.cur);$('jt').textContent=T(`Journal du ${d.getDate()} ${MO[d.getMonth()]}`,`Log for ${d.getDate()} ${MO[d.getMonth()]}`);
+ $('log').innerHTML=A.map(a=>`<li class="${a.st}"><time>${a.at||T('jour','day')}</time><i class="node"></i><div><b>${esc(a.l)} · ${esc(a.sub)}</b><span>${a.im.filter(i=>i.v).map(i=>SN[i.sys]+(i.v>0?' ↑':' ↓')).join(' · ')||T('sans effet notable','no notable effect')}</span><p>${esc(a.reco)}</p></div></li>`).join('')}
+let VO=[37.6,37.8,37.7,38.1,38.0,38.3,38.4,38.4,38.7,38.8,39.0,39.1];
+function vo2Series(){if(MODE!=='live')return[37.6,37.8,37.7,38.1,38.0,38.3,38.4,38.4,38.7,38.8,39.0,39.1];const w=[];for(let i=11;i>=0;i--){const v=ctxWindow(key(addD(TODAY,-7*i)),7).map(d=>d.vo2).filter(x=>x!=null);w.push(v.length?v[0]:null)}return w.some(x=>x!=null)?w:null}
+function drawVo2(){const sv=$('vo2c'),w=sv.clientWidth,h=200,pl=34,pr=8,pt=10,pb=24,vv=VO.filter(x=>x!=null);if(!vv.length){sv.innerHTML='';return}const lo=Math.floor(Math.min(...vv)-.5),hi=Math.ceil(Math.max(...vv)+.5),X=i=>pl+i/(VO.length-1)*(w-pl-pr),Y=v=>pt+(hi-v)/(hi-lo)*(h-pt-pb);
+ let s='';[lo,Math.round((lo+hi)/2),hi].forEach(v=>{s+=`<line x1="${pl}" x2="${w-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(130,205,255,.1)"/><text x="${pl-8}" y="${Y(v)+4}" text-anchor="end">${v}</text>`});
+ const idx=VO.map((v,i)=>v==null?null:i).filter(i=>i!=null),pts=idx.map(i=>X(i)+','+Y(VO[i])).join(' '),L=idx[idx.length-1];
+ s+=`<defs><linearGradient id="vg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#62d6ff" stop-opacity=".28"/><stop offset="1" stop-color="#62d6ff" stop-opacity="0"/></linearGradient></defs><polygon points="${X(idx[0])},${h-pb} ${pts} ${X(L)},${h-pb}" fill="url(#vg)"/><polyline points="${pts}" fill="none" stroke="#62d6ff" stroke-width="2" stroke-linejoin="round"/><circle cx="${X(L)}" cy="${Y(VO[L])}" r="4.5" fill="#62d6ff"/>`;
+ [0,4,8,11].forEach(i=>{s+=`<text x="${X(i)}" y="${h-6}" text-anchor="${i===11?'end':i===0?'start':'middle'}">${i===11?T('cette sem.','this week'):T('S-','W-')+(11-i)}</text>`});
+ sv.setAttribute('viewBox',`0 0 ${w} ${h}`);sv.innerHTML=s}
+let vro=null;
+function renderProg(){
+ VO=vo2Series()||[];const vv=VO.filter(x=>x!=null);
+ $('vo2').innerHTML=vv.length?`<b>${fr(vv[vv.length-1],1)}</b><span>ml/kg/min</span>${vv.length>1?`<em>${vv[vv.length-1]-vv[0]>=0?'+':'−'}${fr(Math.abs(vv[vv.length-1]-vv[0]),1)} ${T('sur la période','over the period')}</em>`:''}`:`<span>${T('Pas encore de VO2 max dans tes données Oura.','No VO2 max in your Oura data yet.')}</span>`;
+ {const age=TODAY.getFullYear()-BIRTH,c=MODE==='live'?Object.values(DAYS).map(d=>d.cva).filter(x=>x!=null).pop():29;
+  $('cvaBox').innerHTML=c!=null?`<div class="big"><b>${c}</b><span>${T('ans','years')}</span><em>${c<age?T(`${age-c} an${age-c>1?'s':''} de moins que ton âge réel`,`${age-c} year${age-c>1?'s':''} younger than your actual age`):c>age?T(`${c-age} an${c-age>1?'s':''} de plus que ton âge réel`,`${c-age} year${c-age>1?'s':''} older than your actual age`):T('égal à ton âge réel','equal to your actual age')}</em></div><div class="cmp"><div class="${c<=age?'pos':'mix'}"><span>${T('Cardiovasculaire','Cardiovascular')}</span><s style="width:${Math.min(100,c/40*100)}%"></s><b>${c}</b></div><div class="neu"><span>${T('Âge réel','Actual age')}</span><s style="width:${Math.min(100,age/40*100)}%"></s><b>${age}</b></div></div><p class="note">${MODE==='live'?T('Estimation Oura','Oura estimate'):T('Estimation Oura · démo','Oura estimate · demo')}</p>`:`<p class="note">${T('Pas encore d’âge cardiovasculaire dans tes données Oura.','No cardiovascular age in your Oura data yet.')}</p>`}
+ if(!vro){vro=new ResizeObserver(drawVo2);vro.observe($('vo2c'))}else drawVo2();
+ $('sat').innerHTML=['crea','omega','d3k2','vitc','mag','mela'].map(id=>{const c=satCount(TK,id);return gauge(PN(id),c,28,c+'/28',c>=24?'pos':'mix')}).join('');
+ const acc={};SYS.forEach(s=>acc[s.id]=0);for(let i=0;i<30;i++){const d=DAYS[key(addD(TODAY,-i))];if(!d)continue;const st=sysStates(actions(d));for(const k in st)acc[k]+=Math.max(0,st[k].sum)}
+ const mx=Math.max(...Object.values(acc));$('zones').innerHTML=SYS.slice().sort((a,b)=>acc[b.id]-acc[a.id]).map(s=>gauge(s.n,acc[s.id],mx,Math.round(acc[s.id]/mx*100)+P_(),acc[s.id]/mx>.5?'pos':'mix')).join('');
+ const ks=Object.keys(DAYS).sort(),pairs=[];for(let i=0;i<ks.length-1;i++)pairs.push([DAYS[ks[i]],DAYS[ks[i+1]]]);
+ const cmp=(f,g)=>{const a=pairs.filter(([x])=>f(x)),b=pairs.filter(([x])=>!f(x)),m=l=>l.reduce((s,[,y])=>s+g(y),0)/l.length;return{d:m(a)-m(b),base:m(b),n:a.length}};
+ const late=x=>x.coffees.length&&mins(x.coffees[x.coffees.length-1])>=840;
+ const ph=pairs.filter(([,y])=>y.sleep&&y.sleep.hrv!=null),pd=pairs.filter(([,y])=>y.sleep&&y.sleep.deep!=null);
+ const cmp2=(P,f,g)=>{const a=P.filter(([x])=>f(x)),b=P.filter(([x])=>!f(x)),m=l=>l.length?l.reduce((s,[,y])=>s+g(y),0)/l.length:0;return{d:m(a)-m(b),base:m(b)||1,n:b.length?a.length:0}};
+ const c1=cmp2(ph,late,y=>y.sleep.hrv),c2=cmp2(pd,x=>!!x.sauna,y=>y.sleep.deep),c3=cmp2(ph,x=>!!x.alcohol,y=>y.sleep.hrv),c4=cmp2(ph,x=>!!x.sauna,y=>y.sleep.hrv),pc=P_();
+ const L=[[c1,T('HRV de nuit après un café pris après 14 h','Nightly HRV after coffee past 14:00'),pc,c1.d/c1.base*100],[c2,T('Sommeil profond la nuit après un sauna','Deep sleep on nights after a sauna'),' min',c2.d],[c4,T('HRV de nuit après un sauna','Nightly HRV after a sauna'),pc,c4.d/c4.base*100],[c3,T('HRV de nuit après de l’alcool','Nightly HRV after alcohol'),pc,c3.d/c3.base*100]];
+ if(!L.some(x=>x[0].n>=3)){$('cor').innerHTML=`<div class="neu"><span>${T('Il faut au moins 3 nuits de chaque cas pour comparer : les corrélations apparaîtront au fil des semaines.','At least 3 nights of each case are needed to compare: correlations will appear over the weeks.')}</span></div>`;return}
+ $('cor').innerHTML=L.filter(x=>x[0].n>=3).map(([c,t,u,v])=>`<div class="${v>=0?'pos':'neg'}"><b>${v>=0?'+':'−'}${fr(Math.abs(v))}${u}</b><span>${esc(t)}</span><small>${T(`${c.n} nuit${c.n>1?'s':''} comparée${c.n>1?'s':''} aux autres`,`${c.n} night${c.n>1?'s':''} compared with the others`)}</small></div>`).join('')}
+function applyStatic(){
+ document.documentElement.lang=LG;document.title=T('Hologramme santé','Health hologram');
+ document.querySelectorAll('[data-en]').forEach(e=>{if(e.dataset.fr==null)e.dataset.fr=e.innerHTML;e.innerHTML=LG==='en'?e.dataset.en:e.dataset.fr});
+ document.querySelectorAll('[data-en-aria]').forEach(e=>{if(e.dataset.frAria==null)e.dataset.frAria=e.getAttribute('aria-label');e.setAttribute('aria-label',LG==='en'?e.dataset.enAria:e.dataset.frAria)});
+ document.querySelectorAll('[data-lg]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lg===LG))}
+function setLang(l){if(l===LG)return;LG=l;try{localStorage.setItem('holo-lang',l)}catch(e){}setData();applyStatic();renderProg();renderAll()}
+function renderAll(){
+ const d=DAYS[state.cur];A=actions(d);ST=sysStates(A);
+ if(sel.t==='a'&&!A.some(a=>a.id===sel.id))sel={t:'a',id:A.find(a=>a.id==='sauna')?'sauna':A[0].id};
+ renderTimeline();renderHeader();renderSys();renderCard();renderChecklist();renderNutrients();renderCal();renderLog();renderPlan();renderSettings();
+ if(typeof labPool!=='undefined')labPool.forEach(e=>e.textContent='');
+ colorOrgans();hot()}
+function select(s){sel=s;renderTimeline();renderSys();renderCard();colorOrgans()}
+function setDay(k){state.cur=k;const d=fromKey(k);calM=new Date(d.getFullYear(),d.getMonth(),1);if(d>weekEnd||d<=addD(weekEnd,-7))weekEnd=addD(d,3)>TODAY?TODAY:addD(d,3);renderAll()}
+function edit(fn){const d=DAYS[state.cur];fn(d);
+ if(MODE==='live'){saveLive(d)}else{state.edits[d.date]={checks:{...d.checks},times:{...d.times},coffees:[...d.coffees],sauna:d.sauna,cold:d.cold,alcohol:d.alcohol,nut:{...d.nut}};demoSave()}
+ renderAll()}
+
+/* ---------- événements ---------- */
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const ds=b.dataset;
+ if(ds.a){select({t:'a',id:ds.a});if(matchMedia('(max-width:1099px)').matches&&b.closest('.imp'))$('stage').scrollIntoView({behavior:'smooth'})}
+ else if(ds.s)select({t:'s',id:ds.s});
+ else if(ds.lg)setLang(ds.lg);
+ else if(ds.t)edit(d=>{const id=ds.t;if(d.checks[id]){d.checks[id]=0;delete d.times[id]}else{d.checks[id]=P[id].def;d.times[id]=nowHM()}});
+ else if(ds.p||ds.m)edit(d=>{const id=ds.p||ds.m,p=P[id],q=d.checks[id]||p.def;const nq=Math.max(p.min||1,Math.min(p.max,q+(ds.p?1:-1)));if(!d.checks[id])d.times[id]=nowHM();d.checks[id]=nq});
+ else if(ds.all)edit(d=>{Object.keys(P).filter(id=>P[id].grp===ds.all).forEach(id=>{if(!d.checks[id]){d.checks[id]=P[id].def;d.times[id]=nowHM()}})});
+ else if('cp' in ds)edit(d=>{d.coffees.push(nowHM());d.coffees.sort()});
+ else if('cm' in ds)edit(d=>{d.coffees.pop()});
+ else if(ds.d)setDay(ds.d);
+ else if(ds.pm){planMode=ds.pm;renderPlan()}
+});
+$('wp').onclick=()=>{weekEnd=addD(weekEnd,-7);renderHeader()};
+$('wn').onclick=()=>{const n=addD(weekEnd,7);weekEnd=n>TODAY?TODAY:n;renderHeader()};
+$('mp').onclick=()=>{calM=new Date(calM.getFullYear(),calM.getMonth()-1,1);renderCal()};
+$('mx').onclick=()=>{calM=new Date(calM.getFullYear(),calM.getMonth()+1,1);renderCal()};
+{const links=[...document.querySelectorAll('nav.tabs a')],secs=links.map(a=>$(a.hash.slice(1)));const so=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting)links.forEach(a=>a.classList.toggle('on',a.hash==='#'+en.target.id))})},{rootMargin:'-40% 0px -55% 0px'});secs.forEach(s=>so.observe(s))}
+function hot(){}
+
+/* ---------- 3D ---------- */
+const stage=$('stage'),cv=$('gl'),ov=$('ov'),labs=$('labs');
+let R=null,scene,cam,root,organs=[],mats={},anchors={},shellMat,t0=performance.now();
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ANCH={cer:[0,1.66,.12],coe:[.05,.9,.13],res:[-.15,1.0,.09],mus:[.155,-.5,.13],os:[-.16,-.62,.03],met:[-.1,.68,.12],int:[.03,.25,.1],imm:[.29,1.02,.02],ner:[0,.1,-.08],hor:[0,1.3,.08]};
+function colorOrgans(){if(!R)return;const rel=new Set();
+ if(sel.t==='a'){const a=A.find(x=>x.id===sel.id);a&&a.im.forEach(i=>rel.add(i.sys))}else rel.add(sel.id);
+ for(const id in mats){const m=mats[id];m.uniforms.uC.value.set(COL[ST[id].st]);m.uniforms.uI.value=rel.has(id)?1.25:rel.size?.32:.7}}
+function initGL(){
+ if(!window.THREE)throw new Error('three');
+ R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});R.setPixelRatio(Math.min(2,devicePixelRatio));
+ scene=new THREE.Scene();cam=new THREE.PerspectiveCamera(32,1,.1,60);root=new THREE.Group();scene.add(root);
+ const VS='varying vec3 vN;varying vec3 vV;varying float vY;void main(){vec4 w=modelMatrix*vec4(position,1.0);vY=w.y;vec4 mv=viewMatrix*w;vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}';
+ shellMat=new THREE.ShaderMaterial({uniforms:{uC:{value:new THREE.Color('#59d8ff')},uT:{value:0}},vertexShader:VS,fragmentShader:'uniform vec3 uC;uniform float uT;varying vec3 vN;varying vec3 vV;varying float vY;void main(){float f=pow(1.0-abs(dot(normalize(vN),normalize(vV))),2.2);float g=smoothstep(0.86,1.0,0.5+0.5*sin(vY*120.0));float sw=exp(-pow((vY-(mod(uT*0.45,4.6)-2.1))*7.0,2.0));float a=f*0.75+0.035+g*0.035+sw*0.18;gl_FragColor=vec4(uC*(0.45+f*0.95)+vec3(sw*0.3),a);}',transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
+ const OFS='uniform vec3 uC;uniform float uI;varying vec3 vN;varying vec3 vV;varying float vY;void main(){float f=pow(1.0-abs(dot(normalize(vN),normalize(vV))),1.6);gl_FragColor=vec4(uC*(0.65+f*0.8),(0.2+f*0.8)*uI*0.75);}';
+ SYS.forEach(s=>mats[s.id]=new THREE.ShaderMaterial({uniforms:{uC:{value:new THREE.Color('#7690a6')},uI:{value:.7}},vertexShader:VS,fragmentShader:OFS,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
+ const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+ const mesh=(geo,mat,pos,sc,rz)=>{const m=new THREE.Mesh(geo,mat);if(pos)m.position.set(...pos);if(sc)m.scale.set(...sc);if(rz)m.rotation.z=rz;root.add(m);return m};
+ const org=(geo,sys,pos,sc,rz)=>{const m=mesh(geo,mats[sys],pos,sc,rz);m.userData.sys=sys;organs.push(m);return m};
+ const tube=(pts,r,sys,closed)=>org(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>V(...p)),!!closed),Math.max(24,pts.length*10),r,6,!!closed),sys);
+ // maillages continus par champ de distance (peau et organes)
+ const sdf=(prims,k)=>(x,y,z)=>{let d=9;const X=Math.abs(x);
+  for(const p of prims){let q;const px=p[p.length-1]?X:x;
+   if(p[0]===0){const dx=px-p[1],dy=y-p[2],dz=z-p[3],ux=dx/p[4],uy=dy/p[5],uz=dz/p[6],k0=Math.sqrt(ux*ux+uy*uy+uz*uz),wx=ux/p[4],wy=uy/p[5],wz=uz/p[6],k1=Math.sqrt(wx*wx+wy*wy+wz*wz);q=k1>1e-6?k0*(k0-1)/k1:-Math.min(p[4],p[5],p[6])}
+   else{const bx=p[4]-p[1],by=p[5]-p[2],bz=p[6]-p[3],vx=px-p[1],vy=y-p[2],vz=z-p[3];let t=(vx*bx+vy*by+vz*bz)/(bx*bx+by*by+bz*bz);t=t<0?0:t>1?1:t;const ex=vx-bx*t,ey=vy-by*t,ez=vz-bz*t;q=Math.sqrt(ex*ex+ey*ey+ez*ez)-(p[7]+(p[8]-p[7])*t)}
+   const h=Math.max(k-Math.abs(d-q),0)/k;d=Math.min(d,q)-h*h*k*.25}
+  return d};
+ function mesh3(f,b0,b1,h){
+  const nx=Math.ceil((b1[0]-b0[0])/h)+1,ny=Math.ceil((b1[1]-b0[1])/h)+1,nz=Math.ceil((b1[2]-b0[2])/h)+1,n=nx*ny*nz,sy=nx,sz=nx*ny;
+  const F=new Float32Array(n);let q=0;
+  for(let k=0;k<nz;k++)for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)F[q++]=f(b0[0]+i*h,b0[1]+j*h,b0[2]+k*h);
+  const id=new Int32Array(n).fill(-1),Pp=[],Ix=[],off=[0,1,sy,sy+1,sz,sz+1,sz+sy,sz+sy+1];
+  for(let k=0;k<nz-1;k++)for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){
+   const c=i+j*sy+k*sz;let m=0;for(let a=0;a<8;a++)if(F[c+off[a]]<0)m|=1<<a;
+   if(m===0||m===255)continue;
+   let ax=0,ay=0,az=0,cnt=0;
+   for(let a=0;a<8;a++)for(let bit=1;bit<8;bit<<=1){if(a&bit)continue;const fa=F[c+off[a]],fb=F[c+off[a|bit]];if((fa<0)===(fb<0))continue;const t=fa/(fa-fb);
+    ax+=(a&1)+(bit===1?t:0);ay+=((a>>1)&1)+(bit===2?t:0);az+=((a>>2)&1)+(bit===4?t:0);cnt++}
+   id[c]=Pp.length/3;Pp.push(b0[0]+(i+ax/cnt)*h,b0[1]+(j+ay/cnt)*h,b0[2]+(k+az/cnt)*h)}
+  const quad=(a,b,c,d,flip)=>{if(a<0||b<0||c<0||d<0)return;flip?Ix.push(a,c,b,a,d,c):Ix.push(a,b,c,a,c,d)};
+  for(let k=1;k<nz-1;k++)for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){
+   const c=i+j*sy+k*sz,s=F[c]<0;
+   if(s!==(F[c+1]<0))quad(id[c-sy-sz],id[c-sz],id[c],id[c-sy],!s);
+   if(s!==(F[c+sy]<0))quad(id[c-1-sz],id[c-1],id[c],id[c-sz],!s);
+   if(s!==(F[c+sz]<0))quad(id[c-1-sy],id[c-sy],id[c],id[c-1],!s)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(Pp,3));g.setIndex(Ix);g.computeVertexNormals();return g}
+ const E=(cx,cy,cz,rx,ry,rz,m)=>[0,cx,cy,cz,rx,ry,rz,m?1:0],C=(ax,ay,az,bx,by,bz,r1,r2,m)=>[1,ax,ay,az,bx,by,bz,r1,r2,m?1:0];
+ // peau : silhouette féminine, bras légèrement écartés
+ const skin=sdf([
+  E(0,1.6,-.01,.155,.19,.19),E(0,1.47,.045,.112,.15,.135),E(0,1.38,.09,.06,.05,.06),E(0,1.5,.185,.022,.05,.035),E(.158,1.52,0,.02,.05,.035,1),
+  C(0,1.4,-.02,0,1.2,-.03,.075,.088),C(0,1.27,-.04,.3,1.12,-.02,.055,.07,1),
+  E(0,.9,0,.275,.33,.175),E(.12,.9,.13,.09,.085,.07,1),E(0,.5,0,.215,.3,.14),E(0,.02,-.01,.275,.32,.17),E(.12,-.1,-.12,.125,.14,.1,1),
+  E(.36,1.09,-.01,.085,.1,.085,1),C(.36,1.08,-.01,.48,.52,-.02,.07,.052,1),C(.48,.52,-.02,.58,.02,.03,.055,.036,1),
+  E(.605,-.08,.05,.03,.08,.05,1),C(.61,-.13,.05,.617,-.24,.06,.03,.02,1),C(.595,-.04,.085,.6,-.15,.115,.018,.013,1),
+  C(.15,-.14,0,.16,-.92,.02,.15,.088,1),C(.16,-.92,.02,.16,-1.6,-.02,.085,.047,1),E(.165,-1.14,-.05,.07,.2,.075,1),E(.16,-.92,.06,.055,.06,.04,1),
+  C(.16,-1.69,-.06,.185,-1.715,.2,.055,.036,1)],.06);
+ mesh(mesh3(skin,[-.74,-1.8,-.32],[.74,1.84,.4],.021),shellMat);
+ const U=new THREE.SphereGeometry(1,24,16),sph=r=>new THREE.SphereGeometry(r,20,14);
+ const sorg=(f,b0,b1,h,sys)=>{const g=mesh3(f,b0,b1,h);g.computeBoundingBox();const c=g.boundingBox.getCenter(V(0,0,0));g.translate(-c.x,-c.y,-c.z);return org(g,sys,[c.x,c.y,c.z])};
+ // cerveau avec circonvolutions
+ {const b=sdf([E(.055,1.64,-.02,.07,.1,.14,1),E(0,1.53,-.1,.085,.045,.06),C(0,1.56,-.04,0,1.44,-.05,.025,.018)],.02);
+  sorg((x,y,z)=>b(x,y,z)-.006*Math.sin(60*x+4*Math.sin(45*y))*Math.sin(55*z+4*Math.sin(50*x+30*y))+.014*Math.exp(-x*x/.00012)*(y>1.56?1:0),[-.15,1.42,-.19],[.15,1.76,.15],.0075,'cer')}
+ // cœur, crosse de l'aorte, artères
+ sorg(sdf([E(.045,.9,.07,.065,.08,.06),E(.078,.845,.085,.045,.06,.045),E(.02,.955,.06,.045,.04,.045),C(.035,.96,.06,.03,1.05,.04,.02,.02),C(.03,1.05,.04,0,1.06,-.03,.02,.02),C(0,1.06,-.03,0,.98,-.06,.02,.016),C(.05,.96,.09,0,1.02,.06,.018,.015)],.025),[-.06,.76,-.1],[.15,1.1,.16],.0065,'coe').userData.heart=true;
+ tube([[0,.98,-.06],[0,.5,-.06],[0,.05,-.05],[.12,-.2,-.02],[.16,-.9,0],[.16,-1.5,-.02]],.011,'coe');tube([[0,.05,-.05],[-.12,-.2,-.02],[-.16,-.9,0],[-.16,-1.5,-.02]],.009,'coe');
+ for(const sx of[-1,1]){tube([[sx*.02,1.06,0],[sx*.05,1.25,0],[sx*.06,1.45,.03]],.007,'coe');tube([[sx*.03,1.07,0],[sx*.3,1.1,0],[sx*.42,.8,0],[sx*.52,.3,.01],[sx*.58,.05,.03]],.007,'coe')}
+ // poumons, trachée, bronches
+ {const l=sdf([E(.115,.95,0,.09,.2,.11,1),E(.1,1.1,0,.05,.07,.06,1)],.04);
+  sorg((x,y,z)=>{const dx=x-.05,dy=y-.88,dz=z-.07;return Math.max(l(x,y,z),.105-Math.sqrt(dx*dx+dy*dy+dz*dz),.74-y-.04*Math.exp(-((Math.abs(x)-.11)*(Math.abs(x)-.11))/.01))},[-.23,.7,-.14],[.23,1.2,.14],.0095,'res')}
+ tube([[0,1.34,.02],[0,1.08,.02]],.018,'res');for(const sx of[-1,1])tube([[0,1.08,.02],[sx*.08,1.0,.02]],.012,'res');
+ // foie, estomac, intestins
+ sorg(sdf([E(-.09,.68,.03,.1,.07,.09),E(.02,.7,.05,.08,.04,.05)],.04),[-.22,.58,-.09],[.12,.78,.14],.008,'met');
+ sorg(sdf([C(.09,.71,.04,.12,.62,.05,.045,.05),C(.12,.62,.05,.04,.56,.07,.05,.028)],.03),[-.02,.48,-.03],[.2,.78,.14],.008,'int');
+ const coil=[];for(let i=0;i<6;i++){const y=.4-i*.06,s=i%2?1:-1;coil.push([-.11*s,y,.06],[0,y-.012,.085],[.11*s,y-.024,.06])}
+ tube(coil,.02,'int');
+ tube([[-.16,.08,.04],[-.165,.42,.04],[0,.46,.07],[.165,.42,.04],[.16,.08,.04],[.06,-.02,.02]],.028,'int');
+ // squelette
+ for(let i=0;i<7;i++){const y=.72+i*.066,r=.16+Math.sin((i+1)/8*Math.PI)*.06;for(const sx of[-1,1]){const pts=[];for(let j=0;j<=8;j++){const th=j/8*(Math.PI-.5);pts.push([sx*r*Math.sin(th),y-Math.sin(th)*.045,-r*.62*Math.cos(th)])}tube(pts,.007,'os')}}
+ const vb=new THREE.BoxGeometry(.05,.04,.045);for(let i=0;i<24;i++)org(vb,'os',[0,1.37-i*.062,-.078]);
+ tube([[0,1.2,.07],[0,1.0,.115],[0,.8,.12]],.012,'os');
+ tube([[-.2,-.02,0],[-.1,-.18,.06],[0,-.21,.07],[.1,-.18,.06],[.2,-.02,0],[0,-.08,-.08],[-.2,-.02,0]],.014,'os');
+ for(const sx of[-1,1]){tube([[sx*.14,-.14,0],[sx*.16,-.9,.02]],.018,'os');tube([[sx*.16,-.94,.02],[sx*.16,-1.6,-.02]],.014,'os');tube([[sx*.36,1.08,-.01],[sx*.478,.54,-.02]],.014,'os');tube([[sx*.483,.5,-.02],[sx*.578,.05,.03]],.011,'os');tube([[sx*.03,1.17,.06],[sx*.33,1.13,0]],.009,'os')}
+ // muscles en fuseau
+ for(const sx of[-1,1]){org(U,'mus',[sx*.155,-.5,.045],[.08,.34,.085],sx*-.02);org(U,'mus',[sx*.165,-1.15,-.055],[.05,.2,.055]);org(U,'mus',[sx*.42,.8,-.005],[.042,.21,.046],sx*.2);org(U,'mus',[sx*.53,.28,.01],[.034,.2,.036],sx*.2);org(U,'mus',[sx*.365,1.08,-.01],[.07,.085,.07]);org(U,'mus',[sx*.125,1.0,.125],[.11,.075,.03])}
+ org(U,'mus',[0,.4,.115],[.1,.2,.025]);
+ // ganglions, rate, thymus
+ for(const p of[[.06,1.26,.04],[-.06,1.26,.04],[.29,1.02,0],[-.29,1.02,0],[.12,-.16,.06],[-.12,-.16,.06]])org(sph(.02),'imm',p);
+ org(sph(.045),'imm',[.14,.64,-.05],[.8,1.3,.7]);org(sph(.035),'imm',[0,1.08,.09],[1.2,.9,.6]);
+ // moelle et nerfs
+ tube([[0,1.44,-.06],[0,1.2,-.078],[0,.6,-.078],[0,0,-.078],[0,-.1,-.07]],.012,'ner');
+ for(const sx of[-1,1]){tube([[0,1.14,-.075],[sx*.3,1.08,-.03],[sx*.45,.7,-.02],[sx*.57,.1,.02]],.005,'ner');tube([[0,-.08,-.07],[sx*.12,-.3,-.04],[sx*.16,-.9,-.02],[sx*.16,-1.55,-.03]],.005,'ner')}
+ // glandes : thyroïde, surrénales, épiphyse
+ for(const sx of[-1,1])org(sph(.022),'hor',[sx*.032,1.3,.05],[1,1.4,.8]);
+ for(const sx of[-1,1])org(sph(.024),'hor',[sx*.09,.52,-.07],[1.2,.7,.8]);
+ org(sph(.016),'hor',[0,1.6,-.03]);
+ // socle et particules
+ const ringM=o=>new THREE.MeshBasicMaterial({color:'#59d8ff',transparent:true,opacity:o,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+ const plat=new THREE.Group();plat.position.y=-1.76;scene.add(plat);
+ [[.42,.45,.55],[.6,.62,.35],[.78,.79,.22],[.95,.96,.14]].forEach(([a,b,o])=>{const m=new THREE.Mesh(new THREE.RingGeometry(a,b,96),ringM(o));m.rotation.x=-Math.PI/2;plat.add(m)});
+ const disc=new THREE.Mesh(new THREE.CircleGeometry(.42,64),ringM(.08));disc.rotation.x=-Math.PI/2;plat.add(disc);
+ const arc=new THREE.Mesh(new THREE.RingGeometry(.68,.72,64,1,0,Math.PI*.6),ringM(.6));arc.rotation.x=-Math.PI/2;plat.add(arc);plat.userData.arc=arc;
+ const pg=new THREE.BufferGeometry(),N=140,pa=new Float32Array(N*3);for(let i=0;i<N;i++){const a=Math.random()*6.28,r=.3+Math.random()*1.1;pa[i*3]=Math.cos(a)*r;pa[i*3+1]=-1.8+Math.random()*3.8;pa[i*3+2]=Math.sin(a)*r}
+ pg.setAttribute('position',new THREE.BufferAttribute(pa,3));const pts=new THREE.Points(pg,new THREE.PointsMaterial({color:'#59d8ff',size:.016,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false}));scene.add(pts);
+ for(const k in ANCH)anchors[k]=V(...ANCH[k]);
+ scene.userData={plat,pts};
+ // interaction
+ let drag=null,rotY=-.25,vel=0;
+ cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,r:rotY,moved:false};cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'});
+ cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x;if(Math.abs(dx)>5)drag.moved=true;if(drag.moved){rotY=drag.r+dx*.008;e.preventDefault()}});
+ cv.addEventListener('pointerup',e=>{if(drag&&!drag.moved)pick(e);drag=null;cv.style.cursor='grab'});
+ cv.addEventListener('pointercancel',()=>{drag=null});
+ const ray=new THREE.Raycaster(),mv=new THREE.Vector2();
+ function pick(e){const r=cv.getBoundingClientRect();mv.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(mv,cam);const h=ray.intersectObjects(organs)[0];if(h)select({t:'s',id:h.object.userData.sys})}
+ const resize=()=>{const w=cv.clientWidth,h=cv.clientHeight;R.setSize(w,h,false);const side=matchMedia('(min-width:760px)').matches,rw=side?$('rail').offsetWidth+14:0,fw=w-rw;cam.aspect=w/h;const half=Math.tan(16*Math.PI/180),z=Math.max(7,1.55/((side?.62:.8)*fw/h)/2/half);cam.position.set(0,.05,z);cam.lookAt(0,.02,0);cam.updateProjectionMatrix();scene.position.x=(rw/2)/(h/(2*z*half))};
+ const ro=new ResizeObserver(resize);ro.observe(cv);resize();
+ const tmp=new THREE.Vector3();
+ function frame(now){const t=(now-t0)/1000;
+  if(!drag&&!reduce)rotY+=.0025;root.rotation.y=rotY;
+  shellMat.uniforms.uT.value=t;
+  if(!reduce){const d=DAYS[state.cur],bpm=((d&&d.sleep&&d.sleep.rhr)||58)/60,p=1+.05*Math.pow(Math.max(0,Math.sin(t*bpm*Math.PI*2)),6);organs.forEach(o=>{if(o.userData.heart)o.scale.setScalar(p)});plat.userData.arc.rotation.z=t*.4;pts.rotation.y=t*.03}
+  R.render(scene,cam);drawLines(tmp);requestAnimationFrame(frame)}
+ requestAnimationFrame(frame);
+}
+function proj(id,tmp){tmp.copy(anchors[id]);root.localToWorld(tmp);tmp.project(cam);return[(tmp.x+1)/2*cv.clientWidth,(1-tmp.y)/2*cv.clientHeight]}
+let labPool=[];
+function drawLines(tmp){
+ const sr=stage.getBoundingClientRect(),L=[],side=matchMedia('(min-width:760px)').matches;
+ const nodePt=id=>{const el=stage.querySelector(`.tl button[data-a="${id}"] .node`);if(!el)return null;const r=el.getBoundingClientRect(),tr=$('tl').getBoundingClientRect();
+  if(side&&(r.top<tr.top-2||r.bottom>tr.bottom+2))return null;if(!side&&(r.left<tr.left-2||r.right>tr.right+2))return null;return[r.left-sr.left+r.width/2,r.top-sr.top+r.height/2]};
+ if(sel.t==='a'){const a=A.find(x=>x.id===sel.id),c=a&&nodePt(a.id);if(c)a.im.forEach(i=>L.push([c,i.sys,i]))}
+ else A.forEach(a=>a.im.forEach(i=>{if(i.sys===sel.id){const c=nodePt(a.id);if(c)L.push([c,i.sys,i])}}));
+ let h='';const seen=new Set();
+ L.forEach(([c,sys,i])=>{const[ax,ay]=proj(sys,tmp),col=COL[stOf(i.v)];
+  const d=side?`M${c[0]},${c[1]} C${c[0]+(ax-c[0])*.55},${c[1]} ${ax-(ax-c[0])*.35},${ay} ${ax},${ay}`:`M${c[0]},${c[1]} C${c[0]},${c[1]+(ay-c[1])*.55} ${ax},${ay-(ay-c[1])*.35} ${ax},${ay}`;
+  h+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="${i.kind==='Mesuré'?1.8:1.4}" ${i.kind==='Mesuré'?'':'stroke-dasharray="5 4"'} stroke-linecap="round" opacity=".85"/><circle cx="${ax}" cy="${ay}" r="3.5" fill="${col}"/><circle cx="${ax}" cy="${ay}" r="9" fill="none" stroke="${col}" stroke-width="1" opacity=".45"/>`;seen.add(sys)});
+ ov.innerHTML=h;
+ const pos=[...seen].map(id=>{const[x,y]=proj(id,tmp);return{id,x,y}}).sort((a,b)=>a.y-b.y),placed=[];
+ pos.forEach(p=>{for(const q of placed)if(Math.abs(p.y-q.y)<26&&Math.abs(p.x-q.x)<160)p.y=q.y+26;placed.push(p)});
+ while(labPool.length<pos.length){const e=document.createElement('div');e.className='lab';labs.appendChild(e);labPool.push(e)}
+ labPool.forEach((e,j)=>{if(j>=pos.length){e.style.display='none';return}const p=pos[j];e.style.display='';e.style.left=p.x+'px';e.style.top=p.y+'px';e.className='lab '+ST[p.id].st;if(e.textContent!==SN[p.id])e.textContent=SN[p.id]})}
+
+
+/* ---------- saisies du jour ---------- */
+function manualGroup(d){
+ const st=(lab,sub,val,k)=>`<div class="row"><span></span><div><b>${lab}</b><span>${sub}</span></div><div class="stp"><button data-mm="${k}" aria-label="${T('Moins','Less')}">${ic('min')}</button><output>${val}</output><button data-mp="${k}" aria-label="${T('Plus','More')}">${ic('plus')}</button></div></div>`;
+ const sa=d.sauna,co=d.cold;
+ return `<div class="grp"><h3>${T('Saisies du jour','Today’s entries')}</h3>`+
+  st('Sauna',sa?T(`${sa.n} × ${sa.min} min à ${sa.temp} °C · ${hh(sa.time)}`,`${sa.n} × ${sa.min} min at ${sa.temp} °C · ${sa.time}`):T('séances de 15 min à 80 °C','15 min sessions at 80 °C'),sa?sa.n:0,'sauna')+
+  st(T('Bain froid','Cold plunge'),co?T(`${co.min} min à ${co.temp} °C · ${hh(co.time)}`,`${co.min} min at ${co.temp} °C · ${co.time}`):T('minutes à 10 °C','minutes at 10 °C'),co?co.min:0,'cold')+
+  st(T('Alcool','Alcohol'),T('verres','drinks'),d.alcohol||0,'alc')+
+  st(T('Protéines des repas','Meal protein'),T('estimation en grammes, hors shake','estimate in grams, excluding the shake'),d.nut.prot==null?'—':d.nut.prot,'prot')+'</div>'}
+function manualEdit(k,up){edit(d=>{const now=nowHM();
+ if(k==='sauna'){const n=Math.max(0,Math.min(8,(d.sauna?d.sauna.n:0)+(up?1:-1)));d.sauna=n?{n,min:15,temp:80,time:d.sauna?d.sauna.time:now}:null}
+ else if(k==='cold'){const m=Math.max(0,Math.min(15,(d.cold?d.cold.min:0)+(up?1:-1)));d.cold=m?{min:m,temp:10,time:d.cold?d.cold.time:now}:null}
+ else if(k==='alc')d.alcohol=Math.max(0,Math.min(20,(d.alcohol||0)+(up?1:-1)));
+ else if(k==='prot'){const p=d.nut.prot==null?(up?20:null):d.nut.prot+(up?5:-5);d.nut.prot=p==null||p<0?null:Math.min(400,p)}})}
+
+/* ---------- serveur : état, enregistrement, synchro ---------- */
+let saving=Promise.resolve(),syncing=false;
+function toast(msg){const t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>{t.hidden=true},4500)}
+function saveLive(d){const body=JSON.stringify({day:d.date,patch:patchOf(d)});
+ saving=saving.then(()=>fetch('/api/log',{method:'POST',headers:{'Content-Type':'application/json'},body}).then(r=>{
+  if(r.status===401)location.href='/login';
+  else if(!r.ok)return r.json().then(j=>toast(T('Non enregistré : ','Not saved: ')+(j.error||r.status)))}).catch(()=>toast(T('Hors ligne : la saisie n’est pas enregistrée.','Offline: this entry was not saved.'))))}
+async function fetchState(){
+ try{const r=await fetch('/api/state',{cache:'no-store',credentials:'same-origin'});
+  if(r.status===401){location.href='/login';return undefined}
+  if(r.ok&&(r.headers.get('content-type')||'').includes('json'))return await r.json()}catch(e){}
+ return null}
+function useState(S){LIVE=S;
+ if(S&&((S.days&&S.days.length)||S.sources.oura||S.sources.garmin)){MODE='live';loadLive(S)}else{MODE='demo';genDemo();applyDemoEdits()}
+ if(!DAYS[state.cur])state.cur=TK}
+async function doSync(quiet){if(syncing)return;syncing=true;renderSettings();
+ try{const r=await fetch('/api/sync',{method:'POST'});if(r.status===401){location.href='/login';return}
+  const j=await r.json();if(j.state){useState(j.state);renderProg();renderAll()}
+  if(!quiet)toast(j.ok?T('Synchronisé','Synced'):T('Synchro terminée sans nouvelles données : voir le journal.','Sync finished with no new data: see the log.'))}
+ catch(e){if(!quiet)toast(T('Synchro impossible pour l’instant.','Sync failed for now.'))}
+ syncing=false;renderSettings()}
+function renderSettings(){const S=LIVE,box=$('conn');if(!box)return;
+ $('demoNote').hidden=MODE==='live';
+ if(!S){box.innerHTML=`<p class="note">${T('Aperçu hors ligne : la page n’est pas reliée au serveur de l’app, les données sont des exemples.','Offline preview: this page is not connected to the app server, data are examples.')}</p>`;return}
+ const row=(name,ok,detail,action)=>`<div class="crow ${ok?'pos':'neu'}"><i class="node"></i><div><b>${name}</b><span>${detail}</span></div>${action||''}</div>`;
+ const oura=S.sources.oura?row('Oura',true,T('Connecté · source principale','Connected · main source'),`<a class="btn ghost" href="/api/oura/connect">${T('Reconnecter','Reconnect')}</a>`)
+  :row('Oura',false,S.sources.ouraReady?T('Pas encore connecté','Not connected yet'):T('Ajoute les variables OURA_* dans Vercel','Add the OURA_* variables in Vercel'),S.sources.ouraReady?`<a class="btn" href="/api/oura/connect">${T('Connecter','Connect')}</a>`:'');
+ const garmin=row('Garmin',S.sources.garmin,S.sources.garmin?T('Clé configurée · ajoute seulement les séances absentes d’Oura','Key set · adds only sessions Oura does not have'):T('Ajoute GARMIN_API_KEY dans Vercel','Add GARMIN_API_KEY in Vercel'));
+ const last=S.lastSync?new Date(S.lastSync).toLocaleString(LG==='en'?'en-GB':'fr-FR',{dateStyle:'medium',timeStyle:'short'}):T('jamais','never');
+ box.innerHTML=oura+garmin+`<div class="sync"><span>${T('Dernière synchro','Last sync')} : <b>${esc(last)}</b>${MODE==='demo'?' · '+T('mode démo','demo mode'):''}${S.persistent?'':' · '+T('stockage non configuré, rien n’est conservé','storage not configured, nothing is kept')}</span><button class="btn" id="syncBtn" ${syncing?'disabled':''}>${syncing?T('Synchro…','Syncing…'):T('Synchroniser','Sync now')}</button></div>`
+  +(S.syncLog&&S.syncLog.length?`<details><summary>${T('Journal de synchro','Sync log')}</summary><ul class="slog">${S.syncLog.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></details>`:'')
+  +`<form method="post" action="/api/logout"><button class="btn ghost" type="submit">${T('Se déconnecter','Sign out')}</button></form>`}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.id==='syncBtn')doSync(false);else if(b.dataset.mp)manualEdit(b.dataset.mp,true);else if(b.dataset.mm)manualEdit(b.dataset.mm,false)});
+
+/* ---------- démarrage ---------- */
+async function boot(){
+ applyStatic();
+ const S=await fetchState();if(S===undefined)return;
+ useState(S);
+ renderProg();
+ try{initGL()}catch(err){$('hint').textContent=T('3D indisponible sur cet appareil.','3D unavailable on this device.');R=null}
+ renderAll();
+ const q=new URLSearchParams(location.search).get('oura');
+ if(q){toast(q==='ok'?T('Oura connecté : première synchro faite.','Oura connected: first sync done.'):T('Connexion Oura annulée.','Oura connection cancelled.'));history.replaceState(null,'',location.pathname)}
+ if(S&&(S.sources.oura||S.sources.garmin)&&(!S.lastSync||Date.now()-Date.parse(S.lastSync)>2*3600e3))doSync(true);
+}
+boot();

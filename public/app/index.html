@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hologramme santé</title>
+<meta name="claude:search" content="Prototype d'app de santé personnelle : un corps hologramme translucide en 3D montre l'impact des actions de la journée (sommeil, café, compléments, sauna, bain froid, séances, sédentarité) sur dix systèmes du corps, reliés à une timeline du jour, avec une fiche d'impact scientifique et une recommandation. On y coche ses compléments, on suit ses nutriments, on parcourt un calendrier et un journal des jours passés, reçoit des recommandations du jour ou du lendemain fondées sur la littérature scientifique, avec références, et suit sa progression. Interface d'instrument médical futuriste, cyan sur fond nuit.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#03080e;--s1:#07111b;--s2:#0b1825;--s3:#102234;--hair:rgba(130,205,255,.11);--hair2:rgba(130,205,255,.2);--ink:#e7f3fb;--mute:#8ea6b8;--dim:#7d96a9;--cy:#62d6ff;--pos:#45e6b5;--mix:#f6b94f;--neg:#ff6c80;--neu:#6f8597;--sh:0 18px 40px -18px rgba(0,0,0,.75),0 2px 6px rgba(0,0,0,.35);--mono:"IBM Plex Mono",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px;scrollbar-color:#1d3346 var(--bg)}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.55 Saira,system-ui,sans-serif;overflow-x:clip;caret-color:var(--cy)}
+::selection{background:rgba(98,214,255,.3);color:#fff}
+h1,h2,h3,h4{font-weight:600;line-height:1.08;margin:0;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:2px solid var(--cy);outline-offset:2px;border-radius:6px}
+.mono,.num{font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.pos{--c:var(--pos)}.neu{--c:var(--neu)}.mix{--c:var(--mix)}.neg{--c:var(--neg)}
+.band{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}.wrap{max-width:1320px;margin:0 auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="i-l" viewBox="0 0 24 24"><path d="M14.5 6 8.5 12l6 6"/></symbol>
+ <symbol id="i-r" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+ <symbol id="i-ok" viewBox="0 0 24 24"><path d="m5.5 12.5 4 4 9-9.5"/></symbol>
+ <symbol id="i-min" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+ <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></symbol>
+ <symbol id="i-go" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M10 8.5 13.5 12 10 15.5"/></symbol>
+ <symbol id="i-rot" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18.5 3v4h-4M5.5 21v-4h4"/></symbol>
+</svg>
+
+<style>
+header{padding-block:20px 18px;background:linear-gradient(180deg,#071524 0%,var(--bg) 100%)}
+.hd{display:flex;flex-wrap:wrap;gap:18px 32px;align-items:flex-end;justify-content:space-between}
+.brand{font:600 15px Saira,sans-serif;color:var(--mute);display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.brand i{width:8px;height:8px;border-radius:2px;background:var(--cy);transform:rotate(45deg)}
+.hd h1{font-size:clamp(32px,4.4vw,50px);letter-spacing:-.015em}
+.hd p{margin:8px 0 0;color:var(--mute);font-size:16px}
+.hd p b{color:var(--ink);font-weight:500}
+.week{display:flex;align-items:center;gap:4px;background:var(--s1);border:1px solid var(--hair);border-radius:16px;padding:6px;box-shadow:var(--sh)}
+.week>button{width:36px;height:52px;display:grid;place-items:center;color:var(--mute);border-radius:10px}
+.week>button:hover:not(:disabled){color:var(--ink);background:var(--s2)}.week>button:disabled{opacity:.3;cursor:default}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.days button{width:48px;padding:6px 0 8px;border-radius:11px;display:grid;justify-items:center;gap:1px;transition:background .2s}
+.days button:hover:not(:disabled){background:var(--s2)}
+.days button:disabled{opacity:.28;cursor:default}
+.days small{font-size:12px;color:var(--mute);line-height:1.3}
+.days b{font:500 17px var(--mono)}
+.days u{width:18px;height:3px;border-radius:2px;background:var(--c,transparent);margin-top:3px;text-decoration:none}
+.days button[aria-current=date]{background:var(--s3);box-shadow:inset 0 0 0 1px var(--hair2)}
+@media(max-width:560px){.days button{width:38px}.week>button{width:28px}}
+.demo{font-size:13px;color:var(--dim);margin:12px 0 0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.top .brand{margin:0}
+.lang button{min-height:36px;padding:0 12px;font-size:14px}
+nav.tabs{position:sticky;top:0;z-index:30;background:rgba(3,8,14,.86);backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--hair)}
+nav.tabs .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav.tabs a{flex:none;color:var(--mute);text-decoration:none;padding:14px 12px 13px;font-size:15px;font-weight:500;border-bottom:2px solid transparent;transition:color .2s}
+nav.tabs a:hover{color:var(--ink)}nav.tabs a.on{color:var(--ink);border-color:var(--cy)}
+</style>
+<header class="band">
+ <div class="wrap">
+  <div class="top"><div class="brand"><i></i>Wellness Hologram</div><div class="seg lang" role="group" aria-label="Langue" data-en-aria="Language"><button data-lg="fr" aria-pressed="true">FR</button><button data-lg="en" aria-pressed="false">EN</button></div></div>
+  <div class="hd">
+   <div><h1 id="dtitle">—</h1><p id="dsum">Calcul de la journée…</p></div>
+   <div class="week" aria-label="Choisir un jour" data-en-aria="Pick a day"><button id="wp" aria-label="Semaine précédente" data-en-aria="Previous week"><svg class="i"><use href="#i-l"/></svg></button><div class="days" id="days"></div><button id="wn" aria-label="Semaine suivante" data-en-aria="Next week"><svg class="i"><use href="#i-r"/></svg></button></div>
+  </div>
+  <p class="demo" id="demoNote" data-en="Demo data built on your typical week and your real supplement stack, until Oura and Garmin are connected.">Données de démonstration construites sur ta semaine type et ton stack réel, en attendant la connexion Oura et Garmin.</p>
+ </div>
+</header>
+<nav class="tabs band" aria-label="Sections"><div class="wrap"><a href="#corps" class="on" data-en="Body">Corps</a><a href="#plan" data-en="Plan">À favoriser</a><a href="#checklist">Checklist</a><a href="#calendrier" data-en="Calendar and log">Calendrier et journal</a><a href="#progression" data-en="Progress">Progression</a><a href="#reglages" data-en="Connections">Connexions</a></div></nav>
+
+<style>
+#corps{padding-block:20px 8px}
+.deck{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1100px){.deck{grid-template-columns:minmax(0,1fr) 400px}.panel{position:sticky;top:64px;align-self:start;max-height:calc(100vh - 80px);overflow:auto;scrollbar-width:thin}}
+.stage{position:relative;height:clamp(600px,calc(100vh - 150px),820px);border-radius:24px;overflow:hidden;background:radial-gradient(60% 55% at 62% 44%,#0d2a44 0%,#07172a 46%,#040b14 100%);border:1px solid var(--hair);box-shadow:var(--sh)}
+#gl{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+#ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.lab{position:absolute;z-index:5;pointer-events:none;font-size:13px;font-weight:500;padding:4px 10px;border-radius:8px;background:rgba(4,11,20,.82);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 55%,transparent);white-space:nowrap;transform:translate(-50%,-160%)}
+.rail{position:absolute;z-index:4;left:14px;top:14px;bottom:14px;width:268px;display:flex;flex-direction:column;background:linear-gradient(180deg,rgba(7,17,27,.9),rgba(7,17,27,.72));backdrop-filter:blur(8px);border:1px solid var(--hair);border-radius:18px;overflow:hidden}
+.rail h2{font-size:15px;font-weight:600;color:var(--mute);padding:14px 16px 8px;display:flex;justify-content:space-between}
+.rail h2 #rcount{font:400 13px var(--mono);color:var(--dim)}
+.tl{list-style:none;margin:0;padding:0 8px 10px;overflow:auto;scrollbar-width:thin;position:relative;flex:1}
+.tl li{position:relative}
+.tl li::before{content:"";position:absolute;left:62px;top:0;bottom:0;width:1px;background:var(--hair2)}
+.tl li:first-child::before{top:50%}.tl li:last-child::before{bottom:50%}
+.tl button{display:grid;grid-template-columns:46px 18px minmax(0,1fr);gap:0 10px;align-items:center;width:100%;text-align:start;padding:9px 8px;border-radius:12px;transition:background .2s;position:relative}
+.tl button:hover{background:rgba(98,214,255,.06)}
+.tl button[aria-pressed=true]{background:rgba(98,214,255,.1);box-shadow:inset 0 0 0 1px var(--hair2)}
+.tl time{font:400 13px var(--mono);color:var(--mute);text-align:end}
+.node{width:12px;height:12px;border-radius:50%;justify-self:center;background:var(--bg);box-shadow:inset 0 0 0 2px var(--c);position:relative}
+.tl button[aria-pressed=true] .node{background:var(--c)}
+.tl b{display:block;font-size:15px;font-weight:600;line-height:1.25}
+.tl span{display:block;font-size:13px;color:var(--mute);line-height:1.3}
+.hint{position:absolute;z-index:4;right:16px;top:14px;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);pointer-events:none}
+@media(max-width:759px){
+ .stage{height:auto;display:flex;flex-direction:column}.stage>#gl{position:relative;height:58vh;min-height:430px;inset:auto}
+ #ov{height:58vh;min-height:430px}
+ .rail{position:relative;inset:auto;width:auto;margin:0 10px 10px;border-radius:16px}
+ .tl{display:flex;overflow-x:auto;padding:0 8px 10px;scroll-snap-type:x mandatory}
+ .tl li{flex:none;scroll-snap-align:start}.tl li::before{left:0;right:0;top:27px;bottom:auto;width:auto;height:1px}
+ .tl li:first-child::before{left:50%;top:27px}.tl li:last-child::before{right:50%;bottom:auto}
+ .tl button{grid-template-columns:auto;justify-items:center;text-align:center;gap:4px;width:124px;padding:8px 6px}
+ .tl time{text-align:center;order:-1}
+ .hint{display:none}}
+.sys{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;margin-top:16px;background:var(--hair);border:1px solid var(--hair);border-radius:16px;overflow:hidden}
+.sys button{background:var(--s1);padding:12px 12px 13px;text-align:start;display:grid;gap:7px;min-height:76px;transition:background .2s}
+.sys button:hover{background:var(--s2)}
+.sys button[aria-pressed=true]{background:var(--s3)}
+.sys b{font-size:13px;overflow-wrap:anywhere;hyphens:auto;font-weight:600;line-height:1.2}
+.sys s{display:block;height:3px;border-radius:2px;background:var(--c);text-decoration:none;opacity:.9}
+.sys small{font-size:12px;color:var(--mute)}
+@media(max-width:560px){.sys{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.panel{background:var(--s1);border:1px solid var(--hair);border-radius:24px;box-shadow:var(--sh)}
+.ph{padding:22px 22px 18px;border-bottom:1px solid var(--hair)}
+.st{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--c)}
+.st i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.ph h3{font-size:30px;letter-spacing:-.01em;margin-top:8px}
+.ph p{margin:8px 0 0;color:var(--mute);font-size:15px}
+.pb{padding:6px 22px 22px}
+.pb h4{font-size:14px;font-weight:600;color:var(--mute);margin:16px 0 4px}
+.imp{list-style:none;margin:0;padding:0}
+.imp li{padding:13px 0;border-bottom:1px solid var(--hair);display:grid;grid-template-columns:22px minmax(0,1fr);gap:4px 12px}
+.imp li:last-child{border-bottom:0}
+.imp svg.ln{width:22px;height:10px;margin-top:6px}
+.imp .t{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}
+.imp .t b{font-size:15px;font-weight:600}
+.imp .t em{font-style:normal;font-size:13px;font-weight:600;color:var(--c)}
+.imp p{grid-column:2;margin:0;font-size:15px;color:#c9dbe7}
+.imp .meta{grid-column:2;display:flex;gap:12px;align-items:center;font-size:12px;color:var(--mute)}
+.ev{display:inline-flex;gap:2px;align-items:flex-end}.ev i{width:4px;border-radius:1px;background:var(--dim)}.ev i.on{background:var(--cy)}
+.imp li>button{all:unset;display:contents;cursor:pointer}
+.reco{margin-top:14px;padding:16px;border-radius:16px;background:linear-gradient(135deg,rgba(98,214,255,.12),rgba(98,214,255,.04));display:grid;grid-template-columns:22px minmax(0,1fr);gap:4px 12px;color:var(--cy)}
+.reco h4{margin:0;color:var(--cy);font-size:15px}
+.reco p{grid-column:2;margin:0;color:var(--ink);font-size:15px}
+.gs{display:grid;gap:12px}
+.g{display:grid;grid-template-columns:minmax(0,8.5em) minmax(0,1fr) minmax(0,auto);gap:12px;align-items:center;font-size:14px}
+.g span{color:#c9dbe7}
+.bar{height:6px;border-radius:6px;background:rgba(130,205,255,.08);position:relative}
+.bar s{position:absolute;inset:0 auto 0 0;border-radius:6px;background:var(--c);text-decoration:none;transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.bar u{position:absolute;top:-5px;bottom:-5px;width:2px;border-radius:1px;background:var(--ink);opacity:.55}
+.g b{font:500 13px var(--mono);color:var(--ink);text-align:end;white-space:nowrap}
+</style>
+<section id="corps" class="band">
+ <div class="wrap deck">
+  <div>
+   <div class="stage" id="stage">
+    <canvas id="gl" aria-label="Corps hologramme en 3D, glisser pour tourner" data-en-aria="3D hologram body, drag to rotate"></canvas>
+    <svg id="ov" aria-hidden="true"></svg>
+    <div id="labs"></div>
+    <aside class="rail" id="rail"><h2><span data-en="Your day">Ta journée</span><span id="rcount"></span></h2><ol class="tl" id="tl"></ol></aside>
+    <p class="hint" id="hint"><svg class="i"><use href="#i-rot"/></svg><span data-en="Drag to rotate, tap an organ">Glisse pour tourner, touche un organe</span></p>
+   </div>
+   <div class="sys" id="sys" aria-label="Systèmes du corps" data-en-aria="Body systems"></div>
+  </div>
+  <aside class="panel" id="card" aria-live="polite"></aside>
+ </div>
+</section>
+<style>
+#plan{padding-block:clamp(40px,5vw,72px) 0}
+.phd{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:flex-end;justify-content:space-between;margin-bottom:22px}
+.phd h2{font-size:clamp(30px,3.6vw,42px);letter-spacing:-.015em}
+.phd h2 span{color:var(--cy)}
+.phd p{margin:8px 0 0;color:var(--mute)}
+.seg{display:inline-flex;background:var(--s1);border:1px solid var(--hair);border-radius:14px;padding:4px}
+.seg button{min-height:40px;padding:0 16px;border-radius:10px;font-weight:600;font-size:15px;color:var(--mute);transition:background .2s,color .2s}
+.seg button[aria-pressed=true]{background:var(--s3);color:var(--ink);box-shadow:inset 0 0 0 1px var(--hair2)}
+.pgrid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1100px){.pgrid{grid-template-columns:400px minmax(0,1fr)}.pside{position:sticky;top:72px;align-self:start}}
+.verdict{background:var(--s1);border:1px solid var(--hair);border-radius:22px;padding:22px;box-shadow:var(--sh)}
+.verdict h3{font-size:22px;margin:10px 0 12px;line-height:1.2}
+.verdict ul{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.verdict li{font-size:15px;color:#c9dbe7;padding-left:16px;position:relative}
+.verdict li::before{content:"";position:absolute;left:0;top:.6em;width:6px;height:6px;border-radius:50%;background:var(--c)}
+.pm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;margin-top:16px;background:var(--hair);border:1px solid var(--hair);border-radius:18px;overflow:hidden}
+.pm div{background:var(--s1);padding:14px 16px}
+.pm div:last-child{grid-column:1/-1}
+.pm span{display:block;font-size:13px;color:var(--mute)}
+.pm b{display:block;font:500 22px/1.2 var(--mono);letter-spacing:-.02em;margin-top:4px}
+.pm small{font-size:12px;color:var(--dim)}
+.recs{list-style:none;margin:0;padding:0;background:var(--s1);border:1px solid var(--hair);border-radius:22px;box-shadow:var(--sh)}
+.recs li{display:grid;grid-template-columns:120px minmax(0,1fr);gap:4px 20px;padding:20px 22px;border-top:1px solid var(--hair)}
+.recs li:first-child{border-top:0}
+.recs time{font:500 13px var(--mono);color:var(--c);padding-top:4px}
+.recs h4{font-size:18px;line-height:1.25}
+.recs p{margin:8px 0 0;font-size:15px;color:#c9dbe7;max-width:72ch}
+.recs p.why{color:var(--mute);font-size:14px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:10px;font-size:12px;color:var(--mute)}
+a.ref{color:var(--cy);text-decoration:underline;text-decoration-color:rgba(98,214,255,.35);text-underline-offset:3px;font-size:12px}
+a.ref:hover{text-decoration-color:var(--cy)}
+@media(max-width:640px){.recs li{grid-template-columns:minmax(0,1fr)}}
+.avoid{margin-top:16px;background:var(--s1);border:1px solid var(--hair);border-radius:22px;padding:20px 22px}
+.avoid h3{font-size:17px;margin-bottom:10px}
+.avoid ul{margin:0;padding-left:18px;display:grid;gap:8px;font-size:15px;color:#c9dbe7}
+.avoid li::marker{color:var(--neg)}
+</style>
+<section id="plan" class="band">
+ <div class="wrap">
+  <div class="phd">
+   <div><h2><span data-en="Plan for">À favoriser</span> <span id="ptarget">—</span></h2><p id="pctx"></p></div>
+   <div class="seg" role="group" aria-label="Période" data-en-aria="Period"><button data-pm="today" data-en="Today">Aujourd’hui</button><button data-pm="tomorrow" data-en="Tomorrow">Demain</button></div>
+  </div>
+  <div class="pgrid">
+   <div class="pside"><div class="verdict" id="pverdict"></div><div class="pm" id="pmetrics"></div></div>
+   <div><ol class="recs" id="precs"></ol><div class="avoid"><h3 data-en="Avoid">À éviter</h3><ul id="pavoid"></ul></div></div>
+  </div>
+ </div>
+</section>
+
+
+<style>
+.sec{padding-block:clamp(40px,5vw,72px)}
+.sec>.wrap>h2{font-size:clamp(30px,3.6vw,42px);letter-spacing:-.015em}
+.lead{color:var(--mute);margin:10px 0 26px;max-width:66ch}
+.cols{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:960px){.cols{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}}
+.box{background:var(--s1);border:1px solid var(--hair);border-radius:22px;padding:22px;box-shadow:var(--sh)}
+.box>h3{font-size:19px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.grp+.grp{margin-top:22px}
+.grp h3{font-size:15px;font-weight:600;color:var(--mute);display:flex;justify-content:space-between;align-items:center;min-height:36px}
+.all{font-size:14px;font-weight:600;color:var(--cy);padding:8px 10px;margin-right:-10px;border-radius:10px}
+.all:hover{background:rgba(98,214,255,.08)}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:7px 0;border-top:1px solid var(--hair)}
+.tick{width:44px;height:44px;display:grid;place-items:center}
+.tick i{width:26px;height:26px;border-radius:8px;box-shadow:inset 0 0 0 1.5px var(--hair2);display:grid;place-items:center;color:var(--bg);transition:background .2s,box-shadow .2s}
+.tick i svg{opacity:0;width:18px;height:18px;stroke-width:2.4;transition:opacity .2s}
+.tick[aria-pressed=true] i{background:var(--pos);box-shadow:none}.tick[aria-pressed=true] i svg{opacity:1}
+.row b{display:block;font-size:15px;font-weight:600}
+.row span{display:block;font-size:13px;color:var(--mute)}
+.row span em{font-style:normal;color:var(--mix)}
+.stp{display:flex;align-items:center;background:var(--s2);border-radius:12px;padding:2px}
+.stp button{width:36px;height:36px;display:grid;place-items:center;border-radius:10px;color:var(--mute)}
+.stp button:hover{background:var(--s3);color:var(--ink)}
+.stp output{min-width:2.4em;text-align:center;font:500 15px var(--mono)}
+.note{font-size:13px;color:var(--dim);margin:16px 0 0}
+</style>
+<section id="checklist" class="band sec">
+ <div class="wrap">
+  <h2 data-en="Today’s checklist">Checklist du jour</h2>
+  <p class="lead" data-en="Each tick records the time. Electrolytes and the shake appear on their own after a sauna or a detected session. The gauges add up each nutrient across all your products.">Chaque coche enregistre l’heure. Les électrolytes et le shake apparaissent d’eux-mêmes après un sauna ou une séance détectée. Les jauges additionnent chaque nutriment sur tous tes produits.</p>
+  <div class="cols">
+   <div class="box" id="ck"></div>
+   <div><div class="box" style="position:sticky;top:72px"><h3 data-en="Today’s nutrients">Nutriments du jour</h3><div class="gs" id="nut"></div><p class="note" data-en="White mark: EFSA upper limit or target. Meal protein read from Foodvisor (demo).">Trait blanc : limite EFSA ou cible. Protéines des repas lues dans Foodvisor (démo).</p></div></div>
+  </div>
+ </div>
+</section>
+
+<style>
+.mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.mh h3{font-size:19px}
+.mh div{display:flex;gap:4px}
+.mh button{width:40px;height:40px;display:grid;place-items:center;border-radius:10px;color:var(--mute)}
+.mh button:hover:not(:disabled){background:var(--s2);color:var(--ink)}.mh button:disabled{opacity:.3;cursor:default}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cal .wd{font-size:12px;color:var(--dim);text-align:center;padding-bottom:4px}
+.cal button{aspect-ratio:1/.9;border-radius:10px;background:color-mix(in srgb,var(--c,#0b1825) 20%,var(--s2));display:grid;place-items:center;font:500 15px var(--mono);transition:box-shadow .2s}
+.cal button:hover:not(:disabled){box-shadow:inset 0 0 0 1px var(--hair2)}
+.cal button:disabled{background:transparent;color:var(--dim);cursor:default}
+.cal button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--cy)}
+.leg{display:flex;flex-wrap:wrap;gap:14px;margin-top:14px;font-size:13px;color:var(--mute)}
+.leg b{font-weight:400}.leg span{display:inline-flex;align-items:center;gap:7px}.leg i{width:12px;height:12px;border-radius:3px;background:color-mix(in srgb,var(--c) 40%,var(--s2))}
+.log{list-style:none;margin:0;padding:0}
+.log li{display:grid;grid-template-columns:48px 14px minmax(0,1fr);gap:0 12px;position:relative;padding-bottom:16px}
+.log li::before{content:"";position:absolute;left:66px;top:18px;bottom:-2px;width:1px;background:var(--hair2)}
+.log li:last-child::before{display:none}
+.log time{font:400 13px var(--mono);color:var(--mute);text-align:end;padding-top:2px}
+.log .node{width:10px;height:10px;margin-top:7px}
+.log b{display:block;font-size:15px;font-weight:600}
+.log span{display:block;font-size:13px;color:var(--mute)}
+.log p{margin:4px 0 0;font-size:15px;color:#c9dbe7}
+</style>
+<section id="calendrier" class="band sec">
+ <div class="wrap">
+  <h2 data-en="Calendar and log">Calendrier et journal</h2>
+  <p class="lead" data-en="Every day is computed even if you do not open the app. Tap a day to see its hologram and what was said; its checklist stays editable afterwards.">Chaque journée est calculée même si tu n’ouvres pas l’app. Touche un jour pour revoir son hologramme et ce qui a été dit ; sa checklist reste modifiable après coup.</p>
+  <div class="cols">
+   <div class="box" id="jbox"><h3 id="jt">Journal</h3><ol class="log" id="log"></ol></div>
+   <div><div class="box"><div class="mh"><h3 id="mt">—</h3><div><button id="mp" aria-label="Mois précédent" data-en-aria="Previous month"><svg class="i"><use href="#i-l"/></svg></button><button id="mx" aria-label="Mois suivant" data-en-aria="Next month"><svg class="i"><use href="#i-r"/></svg></button></div></div><div class="cal" id="cal"></div><div class="leg"><span class="pos"><i></i><b data-en="Good day">Bonne journée</b></span><span class="mix"><i></i><b data-en="Mixed">Mitigée</b></span><span class="neg"><i></i><b data-en="Hard">Difficile</b></span></div></div></div>
+  </div>
+ </div>
+</section>
+
+<style>
+.pg{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:960px){.pg{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}.pg2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.big{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.big b{font:500 clamp(44px,5vw,60px)/1 var(--mono);letter-spacing:-.03em}
+.big span{color:var(--mute);font-size:15px}
+.big em{font-style:normal;color:var(--pos);font-weight:600;font-size:15px}
+#vo2c{width:100%;height:200px;display:block;margin-top:18px}
+#vo2c text{font:12px var(--mono);fill:var(--dim)}
+.cmp{display:grid;gap:14px;margin-top:20px}
+.cmp div{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3.5em;gap:12px;align-items:center;font-size:14px}
+.cmp s{display:block;height:10px;border-radius:5px;background:var(--c);text-decoration:none}
+.cmp b{font:500 15px var(--mono);text-align:end}
+.cor{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin:6px -22px -22px;border-top:1px solid var(--hair)}
+.cor div{padding:20px 22px;border-right:1px solid var(--hair)}
+.cor div:last-child{border-right:0}
+.cor b{display:block;font:500 34px/1 var(--mono);letter-spacing:-.03em;color:var(--c)}
+.cor span{display:block;margin-top:8px;font-size:14px;color:#c9dbe7}
+.cor small{display:block;margin-top:4px;font-size:12px;color:var(--dim)}
+</style>
+<section id="progression" class="band sec">
+ <div class="wrap">
+  <h2 data-en="Progress">Progression</h2>
+  <p class="lead" data-en="The hologram progresses on its own: zones strengthen with consistency. VO2 max and cardiovascular age are the only direct measurements, read from Oura.">L’hologramme progresse seul : les zones se renforcent avec la régularité. VO2 max et âge cardiovasculaire sont les seules mesures directes, lues dans Oura.</p>
+  <div class="pg">
+   <div class="box"><h3>VO2 max</h3><div class="big" id="vo2"></div><svg id="vo2c" aria-label="Évolution de la VO2 max sur 12 semaines" data-en-aria="VO2 max over 12 weeks"></svg></div>
+   <div class="box"><h3 data-en="Cardiovascular age">Âge cardiovasculaire</h3><div id="cvaBox"></div></div>
+  </div>
+  <div class="pg pg2" style="margin-top:16px">
+   <div class="box"><h3 data-en="Supplement saturation · 28 days">Saturation des compléments · 28 jours</h3><div class="gs" id="sat"></div></div>
+   <div class="box"><h3 data-en="Strengthened zones · 30 days">Zones renforcées · 30 jours</h3><div class="gs" id="zones"></div></div>
+  </div>
+  <div class="box" style="margin-top:16px"><h3 data-en="Your personal correlations">Tes corrélations personnelles</h3><p class="note" style="margin:-6px 0 14px" data-en="Computed on what varies from day to day. Melatonin and magnesium, taken every evening, cannot be measured in you.">Calculées sur ce qui varie d’un jour à l’autre. La mélatonine et le magnésium, pris tous les soirs, ne peuvent pas être mesurés chez toi.</p><div class="cor" id="cor"></div></div>
+ </div>
+</section>
+
+<style>
+#reglages{padding-bottom:clamp(48px,6vw,96px)}
+.conn{max-width:760px;display:grid;gap:0}
+.crow{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:14px;align-items:center;padding:16px 0;border-bottom:1px solid var(--hair)}
+.crow .node{width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--c);background:var(--bg)}
+.crow.pos .node{background:var(--c)}
+.crow b{display:block;font-size:16px}
+.crow span{display:block;font-size:14px;color:var(--mute)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;background:var(--cy);color:var(--bg);font-weight:600;font-size:15px;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--cy);box-shadow:inset 0 0 0 1px var(--hair2)}
+.btn:disabled{opacity:.5;cursor:default}
+.sync{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding:18px 0;font-size:14px;color:var(--mute)}
+.sync b{color:var(--ink);font-weight:500}
+.conn details{margin:2px 0 18px;font-size:14px;color:var(--mute)}
+.conn summary{cursor:pointer;min-height:36px;display:flex;align-items:center}
+.slog{margin:6px 0 0;padding-left:18px;display:grid;gap:6px;font:12px/1.5 var(--mono);color:var(--dim);overflow-wrap:anywhere}
+.conn form{margin-top:4px}
+#toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;background:var(--s3);color:var(--ink);padding:12px 18px;border-radius:14px;box-shadow:var(--sh),inset 0 0 0 1px var(--hair2);font-size:15px;max-width:min(92vw,520px)}
+</style>
+<section id="reglages" class="band sec">
+ <div class="wrap">
+  <h2 data-en="Connections">Connexions</h2>
+  <p class="lead" data-en="Oura is the main source; Garmin only adds sessions Oura does not have. A sync runs every morning, even if you do not open the app, and again when you open it.">Oura est la source principale ; Garmin n’ajoute que les séances absentes d’Oura. Une synchro tourne chaque matin, même si tu n’ouvres pas l’app, et à l’ouverture.</p>
+  <div class="conn" id="conn"></div>
+ </div>
+</section>
+<div id="toast" role="status" hidden></div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script src="/app/core.js"></script>
+<script src="/app/ui.js"></script>
+</body>
+</html>

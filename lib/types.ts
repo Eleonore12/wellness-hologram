@@ -1,0 +1,59 @@
+export type Source = 'oura' | 'garmin';
+export type WorkoutKind = 'muscu' | 'hiit' | 'course' | 'cardio' | 'other';
+
+export interface Workout {
+  source: Source;
+  kind: WorkoutKind;
+  /** Libellé brut de la source (ex. « strength_training », « cycling »). */
+  label: string;
+  /** Heure locale de début, HH:MM. */
+  time: string;
+  minutes: number;
+}
+
+/** Ce que la source a observé à propos d'un moment ponctuel (tag Oura). */
+export interface TagEvent {
+  kind: 'coffee' | 'alcohol' | 'sauna' | 'cold';
+  time: string;
+}
+
+/** Une journée normalisée. `day` est la date locale ; le sommeil est celui de la nuit qui se termine ce jour-là. */
+export interface DailyRecord {
+  day: string;
+  sleepMin?: number;
+  deepMin?: number;
+  /** Heure locale du coucher de la nuit précédente, HH:MM. */
+  bedtime?: string;
+  hrvMs?: number;
+  restingHr?: number;
+  tempDev?: number;
+  respRate?: number;
+  readiness?: number;
+  steps?: number;
+  sedentaryMin?: number;
+  /** Plus longue période inactive d'affilée (minutes), calculée sur les tranches de 5 min d'Oura. */
+  sitMaxMin?: number;
+  inactivityAlerts?: number;
+  vo2max?: number;
+  vascularAge?: number;
+  tags: TagEvent[];
+  workouts: Workout[];
+}
+
+/** Ce que l'utilisatrice saisit elle-même pour une journée. */
+export interface ManualDay {
+  checks?: Record<string, number>;
+  times?: Record<string, string>;
+  coffees?: string[];
+  sauna?: { n: number; min: number; temp: number; time: string } | null;
+  cold?: { min: number; temp: number; time: string } | null;
+  alcohol?: number;
+  prot?: number | null;
+}
+
+export interface OuraTokens {
+  access_token: string;
+  refresh_token: string;
+  expires_at: number;
+  scope?: string;
+}

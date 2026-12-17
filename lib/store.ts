@@ -1,0 +1,57 @@
+import { Redis } from '@upstash/redis';
+import type { DailyRecord, ManualDay, OuraTokens } from './types';
+
+/**
+ * Stockage clé-valeur. Upstash Redis en production ; en mémoire si KV_REST_API_URL /
+ * KV_REST_API_TOKEN sont absentes (développement, rien n'est conservé).
+ */
+interface KV {
+  get<T>(key: string): Promise<T | null>;
+  set(key: string, value: unknown): Promise<void>;
+}
+
+const memory = new Map<string, unknown>();
+const memoryKV: KV = {
+  async get<T>(key: string) { return memory.has(key) ? (memory.get(key) as T) : null; },
+  async set(key, value) { memory.set(key, value); },
+};
+
+let kv: KV | null = null;
+export const hasPersistentStore = () => Boolean(process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN);
+
+const store = (): KV => {
+  if (kv) return kv;
+  if (hasPersistentStore()) {
+    const redis = new Redis({ url: process.env.KV_REST_API_URL!, token: process.env.KV_REST_API_TOKEN! });
+    kv = {
+      async get<T>(key: string) { return (await redis.get<T>(key)) ?? null; },
+      async set(key, value) { await redis.set(key, value); },
+    };
+  } else kv = memoryKV;
+  return kv;
+};
+
+const K = {
+  oura: 'holo:oura:tokens',
+  ouraState: 'holo:oura:state',
+  days: 'holo:days',
+  manual: 'holo:manual',
+  lastSync: 'holo:lastSync',
+  syncLog: 'holo:syncLog',
+};
+
+export const getOuraTokens = () => store().get<OuraTokens>(K.oura);
+export const setOuraTokens = (t: OuraTokens) => store().set(K.oura, t);
+export const getOuraState = () => store().get<string>(K.ouraState);
+export const setOuraState = (s: string) => store().set(K.ouraState, s);
+
+export const getDays = async () => (await store().get<DailyRecord[]>(K.days)) ?? [];
+export const setDays = (d: DailyRecord[]) => store().set(K.days, d);
+
+export const getManual = async () => (await store().get<Record<string, ManualDay>>(K.manual)) ?? {};
+export const setManual = (m: Record<string, ManualDay>) => store().set(K.manual, m);
+
+export const getLastSync = () => store().get<string>(K.lastSync);
+export const setLastSync = (iso: string) => store().set(K.lastSync, iso);
+export const getSyncLog = async () => (await store().get<string[]>(K.syncLog)) ?? [];
+export const setSyncLog = (l: string[]) => store().set(K.syncLog, l.slice(-20));

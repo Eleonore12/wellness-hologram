@@ -1,0 +1,41 @@
+import type { ManualDay } from './types';
+
+const HM = /^([01]\d|2[0-3]):[0-5]\d$/;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const num = (v: unknown, lo: number, hi: number) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
+
+export const PRODUCTS = ['d3k2', 'vitc', 'crea', 'omega', 'bresil', 'mct', 'qualia', 'mag', 'mela', 'elec', 'shake'];
+
+/** Valide un correctif envoyé par l'app et renvoie la journée fusionnée, ou une erreur lisible. */
+export function applyPatch(day: string, cur: ManualDay, patch: any): { ok: true; value: ManualDay } | { ok: false; error: string } {
+  if (!DAY.test(day)) return { ok: false, error: 'Date invalide.' };
+  if (!patch || typeof patch !== 'object') return { ok: false, error: 'Correctif invalide.' };
+  const next: ManualDay = { ...cur };
+  if (patch.checks !== undefined) {
+    if (typeof patch.checks !== 'object' || patch.checks === null) return { ok: false, error: 'checks invalide.' };
+    for (const [k, v] of Object.entries(patch.checks)) if (!PRODUCTS.includes(k) || !num(v, 0, 50)) return { ok: false, error: `Produit ${k} invalide.` };
+    next.checks = patch.checks;
+  }
+  if (patch.times !== undefined) {
+    if (typeof patch.times !== 'object' || patch.times === null) return { ok: false, error: 'times invalide.' };
+    for (const [k, v] of Object.entries(patch.times)) if (!PRODUCTS.includes(k) || typeof v !== 'string' || !HM.test(v)) return { ok: false, error: `Heure ${k} invalide.` };
+    next.times = patch.times;
+  }
+  if (patch.coffees !== undefined) {
+    if (!Array.isArray(patch.coffees) || patch.coffees.length > 12 || !patch.coffees.every((t: unknown) => typeof t === 'string' && HM.test(t))) return { ok: false, error: 'Cafés invalides.' };
+    next.coffees = [...patch.coffees].sort();
+  }
+  if (patch.sauna !== undefined) {
+    const s = patch.sauna;
+    if (s !== null && !(num(s?.n, 1, 8) && num(s?.min, 1, 60) && num(s?.temp, 40, 120) && HM.test(String(s?.time)))) return { ok: false, error: 'Sauna invalide.' };
+    next.sauna = s;
+  }
+  if (patch.cold !== undefined) {
+    const c = patch.cold;
+    if (c !== null && !(num(c?.min, 0.5, 30) && num(c?.temp, -5, 25) && HM.test(String(c?.time)))) return { ok: false, error: 'Bain froid invalide.' };
+    next.cold = c;
+  }
+  if (patch.alcohol !== undefined) { if (!num(patch.alcohol, 0, 20)) return { ok: false, error: 'Alcool invalide.' }; next.alcohol = patch.alcohol; }
+  if (patch.prot !== undefined) { if (patch.prot !== null && !num(patch.prot, 0, 400)) return { ok: false, error: 'Protéines invalides.' }; next.prot = patch.prot; }
+  return { ok: true, value: next };
+}
