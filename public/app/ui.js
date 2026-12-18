@@ -51,7 +51,7 @@ function renderChecklist(){
  const trig=Object.keys(P).filter(id=>P[id].grp==='trig'&&(P[id].trig==='heat'?(d.sauna||d.sessions.length):d.sessions.some(s=>s.type==='muscu')));
  const n=d.coffees.length;
  $('ck').innerHTML=g(T('Matin','Morning'),['d3k2','vitc','crea','omega','bresil'],'matin')+g(T('À fréquence cible','Target frequency'),['mct','qualia'])+
-  `<div class="grp"><h3>${T('Café','Coffee')}</h3><div class="row"><span></span><div><b>${T(`${n} café${n>1?'s':''}`,`${n} coffee${n>1?'s':''}`)}</b><span>${d.coffees.map(hh).join(' · ')||T('aucun','none')} · ${T(`environ ${CAF} mg chacun`,`about ${CAF} mg each`)}</span></div><div class="stp"><button data-cm aria-label="${T('Retirer un café','Remove a coffee')}">${ic('min')}</button><output>${n}</output><button data-cp aria-label="${T('Ajouter un café','Add a coffee')}">${ic('plus')}</button></div></div></div>`+manualGroup(d)+
+  `<div class="grp"><h3>${T('Café','Coffee')}<span class="cfn">${n?T(`${n} · ≈ ${n*CAF} mg de caféine`,`${n} · ≈ ${n*CAF} mg caffeine`):''}</span></h3>${d.coffees.map((t,i)=>`<div class="cfr"><label for="cf${i}">${T('Café','Coffee')} ${i+1}</label><input type="time" id="cf${i}" data-cf="${i}" data-orig="${t}" value="${t}" step="300" required><button class="cfx" data-cx="${i}" aria-label="${T(`Retirer le café ${i+1}`,`Remove coffee ${i+1}`)}">${ic('min')}</button></div>`).join('')}<button class="cfa" data-cadd>${ic('plus')}<span>${T('Ajouter un café','Add a coffee')}</span></button><p class="cfh">${T('Règle l’heure à laquelle tu l’as bu : c’est elle qui compte pour le sommeil.','Set the time you drank it: that is what matters for sleep.')}</p></div>`+manualGroup(d)+
   g(T('Après l’effort','After exercise'),trig)+g(T('Soir','Evening'),['mag','mela'],'soir')}
 function renderNutrients(){const n=nutrients(DAYS[state.cur]);
  const L=[[T('Vitamine D','Vitamin D'),n.vitD||0,100,fr(n.vitD||0)+' / 100 µg',(n.vitD||0)>=90?'mix':'pos',100],[T('Caféine','Caffeine'),n.caf,450,fr(n.caf)+' / 400 mg',n.caf>400?'neg':'pos',400],[T('Magnésium','Magnesium'),n.mg||0,300,fr(n.mg||0)+' / 250 mg',(n.mg||0)>250?'mix':'pos',250],[T('Vitamine B6','Vitamin B6'),n.b6||0,12,fr(n.b6||0,1)+' / 12 mg','pos',12],[T('Protéines','Protein'),n.protTot,PT[1]*1.1,fr(n.protTot)+' / '+fr(PT[0])+' g',n.protTot>=PT[0]?'pos':'mix',PT[0]],[T('Vitamine C','Vitamin C'),n.vitC||0,800,fr(n.vitC||0)+' mg','pos',null],['EPA + DHA',(n.epa||0)+(n.dha||0),1000,fr((n.epa||0)+(n.dha||0))+' mg','pos',null],['Sodium',n.na||0,600,fr(n.na||0)+' mg','neu',null]];
@@ -103,6 +103,16 @@ function renderAll(){
  renderTimeline();renderHeader();renderSys();renderCard();renderChecklist();renderNutrients();renderCal();renderLog();renderPlan();renderSettings();renderVerdict();renderBento();
  if(typeof labPool!=='undefined')labPool.forEach(e=>e.textContent='');
  colorOrgans();hot()}
+/* Heure proposée pour un nouveau café : maintenant si c'est aujourd'hui, sinon 2 h après le précédent (08:00 pour le premier). Toujours modifiable. */
+function coffeeDefault(d){const r5=m=>{m=Math.min(23*60+55,Math.round(m/5)*5);return pad(Math.floor(m/60))+':'+pad(m%60)};
+ if(d.date===TK)return r5(mins(nowHM()));const l=d.coffees[d.coffees.length-1];return l?r5(mins(l)+120):'08:00'}
+/* L'heure n'est enregistrée qu'en quittant le champ (ou Entrée) : sur ordinateur, « change » se déclenche dès l'heure saisie, avant les minutes. */
+function commitCoffee(el){if(!el.dataset.dirty)return;delete el.dataset.dirty;const v=el.value,o=el.dataset.orig;if(!/^\d{2}:\d{2}$/.test(v)){renderAll();return}
+ const i=DAYS[state.cur].coffees.indexOf(o);if(i<0||v===o)return;edit(d=>{d.coffees[i]=v;d.coffees.sort()})}
+document.addEventListener('change',e=>{const el=e.target;if(el.matches&&el.matches('[data-cf]'))el.dataset.dirty='1'});
+document.addEventListener('input',e=>{const el=e.target;if(el.matches&&el.matches('[data-cf]'))el.dataset.dirty='1'});
+document.addEventListener('focusout',e=>{const el=e.target;if(el.matches&&el.matches('[data-cf]'))commitCoffee(el)});
+document.addEventListener('keydown',e=>{const el=e.target;if(e.key==='Enter'&&el.matches&&el.matches('[data-cf]')){e.preventDefault();el.blur()}});
 function select(s){sel=s;renderTimeline();renderSys();renderCard();colorOrgans()}
 function setDay(k){state.cur=k;const d=fromKey(k);calM=new Date(d.getFullYear(),d.getMonth(),1);if(d>weekEnd||d<=addD(weekEnd,-7))weekEnd=addD(d,3)>TODAY?TODAY:addD(d,3);renderAll()}
 function edit(fn){const d=DAYS[state.cur];fn(d);
@@ -117,8 +127,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(ds.t)edit(d=>{const id=ds.t;if(d.checks[id]){d.checks[id]=0;delete d.times[id]}else{d.checks[id]=P[id].def;d.times[id]=nowHM()}});
  else if(ds.p||ds.m)edit(d=>{const id=ds.p||ds.m,p=P[id],q=d.checks[id]||p.def;const nq=Math.max(p.min||1,Math.min(p.max,q+(ds.p?1:-1)));if(!d.checks[id])d.times[id]=nowHM();d.checks[id]=nq});
  else if(ds.all)edit(d=>{Object.keys(P).filter(id=>P[id].grp===ds.all).forEach(id=>{if(!d.checks[id]){d.checks[id]=P[id].def;d.times[id]=nowHM()}})});
- else if('cp' in ds)edit(d=>{d.coffees.push(nowHM());d.coffees.sort()});
- else if('cm' in ds)edit(d=>{d.coffees.pop()});
+ else if('cadd' in ds){let v;edit(d=>{v=coffeeDefault(d);d.coffees.push(v);d.coffees.sort()});const i=DAYS[state.cur].coffees.lastIndexOf(v),el=$('cf'+i);if(el){el.focus();try{el.showPicker&&el.showPicker()}catch(e){}}}
+ else if(ds.cx!=null)edit(d=>{d.coffees.splice(+ds.cx,1)});
  else if(ds.d)setDay(ds.d);
  else if(ds.pm){planMode=ds.pm;renderPlan()}
 });
