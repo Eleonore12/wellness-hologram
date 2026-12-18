@@ -48,7 +48,7 @@ Then it does what the dashboards never did: it turns last night and the last sev
 |---|---|---|
 | **Oura** (OAuth) | Sleep (duration, deep sleep, bedtime), HRV, resting HR, temperature deviation, respiratory rate, readiness, steps, sedentary time (longest inactive stretch, from 5-minute activity classes), workouts, VO2 max, cardiovascular age, tags (coffee, alcohol, sauna, cold) | Primary source: wins for everything it measures |
 | **Garmin** (Personal API key) | Activities | Adds only the workouts that no Oura workout overlaps |
-| **Foodvisor** (screenshot) | Calories, protein, carbs, fat and fibre for the day, read from a screenshot of the Journal screen, on the device (Tesseract OCR, self-hosted); manual entry as a fallback | Replaces the meal-protein estimate for that day; a newer screenshot of the same day replaces the older one |
+| **Foodvisor** (screenshot) | Calories, protein, carbs, fat and fibre for the day, read from a screenshot of the Journal screen, on the device (Tesseract OCR, self-hosted); manual entry as a fallback | Stands for the whole day (shake included, as it is logged in Foodvisor) and replaces the meal-protein estimate; a newer screenshot of the same day replaces the older one |
 | **In-app logging** | Supplement checklist (with times), coffees (with times), sauna, cold plunge, alcohol | Stored server-side; overrides Oura tags for the same day |
 
 A sync runs every morning (Vercel cron, 05:30 UTC) even if you never open the app, and again on open if the last one is older than two hours. Each sync re-reads the last 14 days, which catches the sleep Oura only publishes once its own app has been opened.

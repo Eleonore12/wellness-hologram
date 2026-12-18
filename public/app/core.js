@@ -131,8 +131,8 @@ const satCount=(k,id)=>{let c=0;for(let i=0;i<28;i++){const d=DAYS[key(addD(from
 function nutrients(d){
  const t={};for(const id in P){const q=d.checks[id]||0;for(const n in P[id].nut)t[n]=(t[n]||0)+P[id].nut[n]*q}
  t.caf=(t.caf||0)+d.coffees.length*CAF;
- // Les totaux Foodvisor remplacent l'estimation des repas ; le shake de la checklist s'y ajoute.
- t.protTot=(d.food?d.food.prot:(d.nut.prot||0))+(t.prot||0);return t}
+ // Les totaux Foodvisor font foi : le shake y est déjà noté. Sans eux, estimation des repas + shake de la checklist.
+ t.protTot=d.food?d.food.prot:(d.nut.prot||0)+(t.prot||0);return t}
 function caffeineAtBed(d){
  const b=bedOf(d),bed=mins(b)+(mins(b)<600?1440:0);
  let r=d.coffees.reduce((a,t)=>a+CAF*Math.pow(.5,Math.max(0,bed-mins(t))/300),0);
@@ -201,7 +201,7 @@ function actions(d){
  {const f=d.food,p=nt.protTot,known=!!f||d.nut.prot!=null,im=[],trained=d.sessions.some(s=>s.type!=='cardio'||s.min>=40);
   const now=new Date(),open=d.date===TK&&now.getHours()<20; // journée en cours : les totaux ne sont pas complets
   if(!known)im.push(I('mus',0,'Attendu','A',T(`Repas pas encore renseignés${p?` (shake : ${fr(p)} g)`:''}. Objectif Foodvisor : ${fr(FT.prot)} g de protéines, ${fr(FT.fib)} g de fibres, ${fr(FT.kcal)} kcal.`,`Meals not logged yet${p?` (shake: ${fr(p)} g)`:''}. Foodvisor goal: ${fr(FT.prot)} g protein, ${fr(FT.fib)} g fibre, ${fr(FT.kcal)} kcal.`),'prot'));
-  else im.push(I('mus',p>=PT[0]?1:0,'Attendu','A',T(`${fr(p)} g de protéines${d.checks.shake&&f?' (shake compris)':''} pour un objectif de ${fr(FT.prot)} g. Repère scientifique : 1,2 à 1,6 g/kg, soit ${fr(PT[0])} à ${fr(PT[1])} g ; au-delà de 1,6 g/kg, le gain de masse maigre plafonne.`,`${fr(p)} g of protein${d.checks.shake&&f?' (shake included)':''} against a ${fr(FT.prot)} g goal. Evidence range: 1.2 to 1.6 g/kg, i.e. ${fr(PT[0])} to ${fr(PT[1])} g; above 1.6 g/kg, lean mass gains plateau.`),'prot'));
+  else im.push(I('mus',p>=PT[0]?1:0,'Attendu','A',T(`${fr(p)} g de protéines pour un objectif de ${fr(FT.prot)} g. Repère scientifique : 1,2 à 1,6 g/kg, soit ${fr(PT[0])} à ${fr(PT[1])} g ; au-delà de 1,6 g/kg, le gain de masse maigre plafonne.`,`${fr(p)} g of protein against a ${fr(FT.prot)} g goal. Evidence range: 1.2 to 1.6 g/kg, i.e. ${fr(PT[0])} to ${fr(PT[1])} g; above 1.6 g/kg, lean mass gains plateau.`),'prot'));
   if(f){
    const fb=f.fib;
    im.push(I('int',fb>=FT.fib?1:fb>=15||open?0:-1,'Attendu','A',fb>=FT.fib?T(`${fr(fb)} g de fibres : objectif atteint. Les fibres fermentées par le microbiote produisent des acides gras à chaîne courte (butyrate), qui nourrissent la muqueuse du côlon et entretiennent la diversité bactérienne.`,`${fr(fb)} g of fibre: goal reached. Fibre fermented by the microbiota yields short-chain fatty acids (butyrate) that feed the colon lining and sustain bacterial diversity.`):T(`${fr(fb)} g de fibres sur ${fr(FT.fib)} g${open?' (journée en cours)':''}. Sous 15 g par jour, le microbiote manque de substrat fermentescible et produit moins de butyrate.`,`${fr(fb)} g of fibre out of ${fr(FT.fib)} g${open?' (day in progress)':''}. Below 15 g a day, the microbiota lacks fermentable substrate and produces less butyrate.`),'fibg'));
