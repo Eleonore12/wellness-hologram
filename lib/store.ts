@@ -7,13 +7,16 @@ import type { DailyRecord, ManualDay, OuraTokens } from './types';
  */
 interface KV {
   get<T>(key: string): Promise<T | null>;
-  set(key: string, value: unknown): Promise<void>;
+  set(key: string, value: unknown, ttlSec?: number): Promise<void>;
 }
 
 const memory = new Map<string, unknown>();
 const memoryKV: KV = {
   async get<T>(key: string) { return memory.has(key) ? (memory.get(key) as T) : null; },
-  async set(key, value) { memory.set(key, value); },
+  async set(key, value, ttlSec) {
+    memory.set(key, value);
+    if (ttlSec) setTimeout(() => { if (memory.get(key) === value) memory.delete(key); }, ttlSec * 1000).unref?.();
+  },
 };
 
 let kv: KV | null = null;
@@ -25,7 +28,7 @@ const store = (): KV => {
     const redis = new Redis({ url: process.env.KV_REST_API_URL!, token: process.env.KV_REST_API_TOKEN! });
     kv = {
       async get<T>(key: string) { return (await redis.get<T>(key)) ?? null; },
-      async set(key, value) { await redis.set(key, value); },
+      async set(key, value, ttlSec) { if (ttlSec) await redis.set(key, value, { ex: ttlSec }); else await redis.set(key, value); },
     };
   } else kv = memoryKV;
   return kv;
@@ -63,3 +66,7 @@ export const getGarminToken = () => store().get<{ token: string; exp: number }>(
 export const setGarminToken = (t: { token: string; exp: number } | null) => store().set(K.garminToken, t);
 export const getGarminStatus = () => store().get<GarminStatus>(K.garminStatus);
 export const setGarminStatus = (s: GarminStatus) => store().set(K.garminStatus, s);
+
+export interface LoginRecord { fails: number; windowStart: number; lockedUntil: number }
+export const getLoginRecord = (id: string) => store().get<LoginRecord>(`holo:login:${id}`);
+export const setLoginRecord = (id: string, r: LoginRecord | null, ttlSec: number) => store().set(`holo:login:${id}`, r, ttlSec);
