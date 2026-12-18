@@ -375,6 +375,16 @@ function saveLive(d){const body=JSON.stringify({day:d.date,patch:patchOf(d)});
  saving=saving.then(()=>fetch('/api/log',{method:'POST',headers:{'Content-Type':'application/json'},body}).then(r=>{
   if(r.status===401)location.href='/login';
   else if(!r.ok)return r.json().then(j=>toast(T('Non enregistré : ','Not saved: ')+(j.error||r.status)))}).catch(()=>toast(T('Hors ligne : la saisie n’est pas enregistrée.','Offline: this entry was not saved.'))))}
+/* Mise à jour automatique : l'icône de l'écran d'accueil garde la page en mémoire. Au retour au premier plan,
+   on compare l'identifiant du déploiement et on recharge si une nouvelle version est en ligne. */
+let APPV=null;
+const getV=()=>fetch('/api/version',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>j&&j.v).catch(()=>null);
+getV().then(v=>{APPV=v});
+document.addEventListener('visibilitychange',async()=>{if(document.visibilityState!=='visible'||!APPV)return;
+ const v=await getV();if(!v||v===APPV)return;
+ const busy=($('fvDlg')&&$('fvDlg').open)||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
+ if(busy){APPV=v;toast(T('Nouvelle version disponible : elle s’affichera à la prochaine ouverture.','New version available: it will load next time you open the app.'));return}
+ location.reload()});
 async function fetchState(){
  try{const r=await fetch('/api/state',{cache:'no-store',credentials:'same-origin'});
   if(r.status===401){location.href='/login';return undefined}
