@@ -2,9 +2,9 @@
 
 **See what your day did to your body.**
 
-![Wellness Hologram demo: morning verdict, readiness, the body hologram reacting to a sauna and a coffee, then tomorrow's plan](docs/demo.webp)
+![Wellness Hologram demo: the morning verdict and readiness, the body hologram reacting to a sauna and a coffee, the plan for today and tomorrow, the supplement and coffee checklist, the calendar and log, and progress over weeks](docs/demo.webp)
 
-<sub>15-second demo · [watch it in full quality (MP4)](docs/demo.mp4)</sub>
+<sub>A 25-second tour of the whole app, on demo data · [watch it in full quality (MP4)](docs/demo.mp4)</sub>
 
 ---
 
