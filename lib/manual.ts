@@ -37,5 +37,12 @@ export function applyPatch(day: string, cur: ManualDay, patch: any): { ok: true;
   }
   if (patch.alcohol !== undefined) { if (!num(patch.alcohol, 0, 20)) return { ok: false, error: 'Alcool invalide.' }; next.alcohol = patch.alcohol; }
   if (patch.prot !== undefined) { if (patch.prot !== null && !num(patch.prot, 0, 400)) return { ok: false, error: 'Protéines invalides.' }; next.prot = patch.prot; }
+  if (patch.food !== undefined) {
+    const f = patch.food;
+    if (f !== null) {
+      if (!(num(f?.kcal, 0, 8000) && ['prot', 'carbs', 'fat', 'fib'].every((k) => num(f?.[k], 0, 800)))) return { ok: false, error: 'Assiette invalide.' };
+      next.food = { kcal: Math.round(f.kcal), prot: Math.round(f.prot * 10) / 10, carbs: Math.round(f.carbs * 10) / 10, fat: Math.round(f.fat * 10) / 10, fib: Math.round(f.fib * 10) / 10, src: f.src === 'capture' ? 'capture' : 'manuel', at: typeof f.at === 'string' && !Number.isNaN(Date.parse(f.at)) ? f.at : new Date().toISOString() };
+    } else next.food = null;
+  }
   return { ok: true, value: next };
 }

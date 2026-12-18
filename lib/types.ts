@@ -49,7 +49,11 @@ export interface ManualDay {
   cold?: { min: number; temp: number; time: string } | null;
   alcohol?: number;
   prot?: number | null;
+  /** Totaux de la journée lus sur une capture Foodvisor ou saisis à la main. */
+  food?: FoodDay | null;
 }
+
+export interface FoodDay { kcal: number; prot: number; carbs: number; fat: number; fib: number; src: 'capture' | 'manuel'; at: string }
 
 export interface OuraTokens {
   access_token: string;

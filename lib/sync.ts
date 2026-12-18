@@ -67,6 +67,17 @@ export async function loadState() {
     persistent: store.hasPersistentStore(),
     lastSync: await store.getLastSync(),
     syncLog: (await store.getSyncLog()).slice(-5).reverse(),
-    profile: { weightKg: Number(process.env.PROFILE_WEIGHT_KG) || 54, birthYear: Number(process.env.PROFILE_BIRTH_YEAR) || 1995 },
+    profile: {
+      weightKg: Number(process.env.PROFILE_WEIGHT_KG) || 54,
+      birthYear: Number(process.env.PROFILE_BIRTH_YEAR) || 1995,
+      // Objectifs du jour réglés dans Foodvisor
+      food: {
+        kcal: Number(process.env.TARGET_KCAL) || 1800,
+        prot: Number(process.env.TARGET_PROTEIN_G) || 100,
+        carbs: Number(process.env.TARGET_CARBS_G) || 205,
+        fat: Number(process.env.TARGET_FAT_G) || 61,
+        fib: Number(process.env.TARGET_FIBER_G) || 27,
+      },
+    },
   };
 }

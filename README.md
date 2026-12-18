@@ -29,6 +29,7 @@ Then it does what the dashboards never did: it turns last night and the last sev
 - **Morning: one sentence.** The app opens on a verdict, not a chart: *"Recovery comes first. Readiness is 73."* Below it are the four numbers that explain it: readiness, 7-day training load, sleep against a 7 h 30 target, and VO2 max.
 - **During the day: the body.** Each logged action draws its lines onto the hologram. A 45-minute sauna lights up the heart and vessels; a late espresso reaches the brain and, through your sleep, everything else. Solid lines are measured by your devices, dashed lines are expected from the literature.
 - **Evening: the plan.** "Plan for tomorrow" weighs your HRV against your 30-day baseline, your sleep debt, your resting heart rate, your temperature and your acute-to-chronic training load. Then it tells you whether to build, maintain or recover, with timed recommendations: last caffeine before 15:12, daylight within an hour of waking, Zone 2 instead of intervals.
+- **Every day: the plate.** One screenshot of Foodvisor's daily summary, read on the phone, turns calories, protein, carbs, fat and fibre into impacts on muscles, gut, heart and metabolism, and into tonight's "still to go" (28 g of protein, 10 g of fibre) and next week's fibre and fuelling advice.
 - **Every day: the checklist.** Supplements and coffee are logged in two taps, each with the time you actually took them. A running total checks each nutrient against its safe limit: vitamin D, caffeine, magnesium, B6 and protein per kilo.
 - **Over weeks: progress.** Body systems strengthen as habits hold, and personal correlations appear once there is enough data, for example *"HRV −11 % after coffee past 2 pm, across 21 nights"*.
 
@@ -47,7 +48,8 @@ Then it does what the dashboards never did: it turns last night and the last sev
 |---|---|---|
 | **Oura** (OAuth) | Sleep (duration, deep sleep, bedtime), HRV, resting HR, temperature deviation, respiratory rate, readiness, steps, sedentary time (longest inactive stretch, from 5-minute activity classes), workouts, VO2 max, cardiovascular age, tags (coffee, alcohol, sauna, cold) | Primary source: wins for everything it measures |
 | **Garmin** (Personal API key) | Activities | Adds only the workouts that no Oura workout overlaps |
-| **In-app logging** | Supplement checklist (with times), coffees (with times), sauna, cold plunge, alcohol, protein per meal | Stored server-side; overrides Oura tags for the same day |
+| **Foodvisor** (screenshot) | Calories, protein, carbs, fat and fibre for the day, read from a screenshot of the Journal screen, on the device (Tesseract OCR, self-hosted); manual entry as a fallback | Replaces the meal-protein estimate for that day; a newer screenshot of the same day replaces the older one |
+| **In-app logging** | Supplement checklist (with times), coffees (with times), sauna, cold plunge, alcohol | Stored server-side; overrides Oura tags for the same day |
 
 A sync runs every morning (Vercel cron, 05:30 UTC) even if you never open the app, and again on open if the last one is older than two hours. Each sync re-reads the last 14 days, which catches the sleep Oura only publishes once its own app has been opened.
 
@@ -60,7 +62,7 @@ A sync runs every morning (Vercel cron, 05:30 UTC) even if you never open the ap
 3. **Settings > Environments > Production > Environment Variables** (see `.env.example`):
    - `APP_PASSWORD`: your access code (use a long passphrase; it guards health data);
    - `SESSION_SECRET` and `CRON_SECRET`: two different random strings (`openssl rand -hex 32`);
-   - `PROFILE_WEIGHT_KG`, `PROFILE_BIRTH_YEAR`.
+   - `PROFILE_WEIGHT_KG`, `PROFILE_BIRTH_YEAR`, and optionally your Foodvisor goals (`TARGET_KCAL`, `TARGET_PROTEIN_G`, `TARGET_CARBS_G`, `TARGET_FAT_G`, `TARGET_FIBER_G`).
 4. Redeploy so the variables are picked up. On iPhone, open the address in Safari, then **Share > Add to Home Screen**.
 
 ### 2. Connect Oura

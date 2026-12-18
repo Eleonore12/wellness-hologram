@@ -31,6 +31,8 @@ const P={
  shake:{n:['Shake whey + lait d’amande','Whey + almond milk shake'],def:1,max:2,grp:'trig',trig:'muscu',nut:{prot:22,leu:2.1,kcal:171},d:['≈ 22 g de protéines, 2,1 g de leucine','≈ 22 g protein, 2.1 g leucine']}};
 const PN=id=>P[id].n[LG==='en'?1:0],PD=id=>P[id].d[LG==='en'?1:0];
 const CAF=90;let WEIGHT=54,PT=[1.2*WEIGHT,1.6*WEIGHT],BIRTH=1995;
+/* Objectifs du jour réglés dans Foodvisor (surchargés par le serveur) */
+let FT={kcal:1800,prot:100,carbs:205,fat:61,fib:27};
 const COL={pos:'#3df2c0',neu:'#7690a6',mix:'#ffc35c',neg:'#ff5f78'};
 function setData(){const k=LG==='en'?1:0;
  SYSB.forEach((s,i)=>{SYS[i].n=s[1][k];SYS[i].sub=s[2][k];SYS[i].sig=s[3]?s[3][k]:null});
@@ -86,21 +88,21 @@ function genDemo(){
   const muscu=ses.some(s=>s.type==='muscu');
   const checks={d3k2:t(.94,3),vitc:t(.9,8),crea:t(.93,5),omega:t(.92,3),bresil:t(.9,2),mct:t(.72,5),qualia:(wd===2||wd===4||wd===6)?t(.9,6):0,mag:t(.95,1),mela:t(.96,1),elec:(sauna||ses.length)?t(.8,2):0,shake:muscu?t(.85,1):0};
   const readiness=Math.max(40,Math.min(95,Math.round(72+(hrv-hrv30)*1.3+(dur-7.2)*9-(pl.alcohol?8:0))));
-  DAYS[k]={date:k,readiness,sleep:{dur,deep,hrv,hrv30,rhr,rhr30,temp:Math.round(n()*20)/100,bed:'23:'+pad(20+Math.floor(r()*30))},steps:Math.round(4500+r()*6500),sitMax:Math.round(40+r()*130),sessions:ses,sauna,cold,coffees,alcohol,nut:{prot:Math.round(40+r()*24),fiber:r()<.7,ultra:r()<.15,late:r()<.2},checks,times:{}};
+  DAYS[k]={date:k,readiness,sleep:{dur,deep,hrv,hrv30,rhr,rhr30,temp:Math.round(n()*20)/100,bed:'23:'+pad(20+Math.floor(r()*30))},steps:Math.round(4500+r()*6500),sitMax:Math.round(40+r()*130),sessions:ses,sauna,cold,coffees,alcohol,nut:{prot:Math.round(40+r()*24),fiber:r()<.7,ultra:r()<.15,late:r()<.2},food:r()<.85?{kcal:Math.round(1450+r()*550),prot:Math.round(62+r()*40),carbs:Math.round(130+r()*90),fat:Math.round(45+r()*25),fib:Math.round(13+r()*15),src:'capture',at:null}:null,checks,times:{}};
   prev={late,sauna,alcohol};
  }
  const d=DAYS[TK];
- Object.assign(d,{readiness:74,sleep:{...d.sleep,dur:6.87,deep:58,hrv:58,rhr:54,temp:.08,bed:'23:40'},steps:6240,sitMax:135,sessions:[{type:'muscu',min:45,time:'12:30'}],sauna:{n:4,min:15,temp:80,time:'18:15'},cold:{min:2,temp:10,time:'19:20'},coffees:['08:05','11:40','15:10'],alcohol:0,nut:{prot:44,fiber:true,ultra:false,late:false},checks:{d3k2:3,vitc:8,crea:5,omega:3,bresil:2,mct:5,qualia:6,mag:0,mela:0,elec:0,shake:1},times:{d3k2:'08:12',vitc:'08:12',crea:'08:12',omega:'08:12',bresil:'08:12',mct:'08:05',qualia:'08:20',shake:'13:25'}});
+ Object.assign(d,{readiness:74,sleep:{...d.sleep,dur:6.87,deep:58,hrv:58,rhr:54,temp:.08,bed:'23:40'},steps:6240,sitMax:135,sessions:[{type:'muscu',min:45,time:'12:30'}],sauna:{n:4,min:15,temp:80,time:'18:15'},cold:{min:2,temp:10,time:'19:20'},coffees:['08:05','11:40','15:10'],alcohol:0,nut:{prot:44,fiber:true,ultra:false,late:false},food:{kcal:1180,prot:64,carbs:118,fat:46,fib:14,src:'capture',at:null},checks:{d3k2:3,vitc:8,crea:5,omega:3,bresil:2,mct:5,qualia:6,mag:0,mela:0,elec:0,shake:1},times:{d3k2:'08:12',vitc:'08:12',crea:'08:12',omega:'08:12',bresil:'08:12',mct:'08:05',qualia:'08:20',shake:'13:25'}});
 }
 
 /* ---------- données réelles (API de l'app) ---------- */
 let state={cur:TK,edits:{}};
 const bedOf=d=>(d&&d.sleep&&d.sleep.bed)||'23:30';
-const emptyDay=k=>({date:k,sleep:null,steps:0,sitMax:0,sessions:[],sauna:null,cold:null,coffees:[],alcohol:0,nut:{prot:null,fiber:null,ultra:false,late:false},checks:{},times:{},vo2:null,cva:null,real:false});
+const emptyDay=k=>({date:k,sleep:null,steps:0,sitMax:0,sessions:[],sauna:null,cold:null,coffees:[],alcohol:0,nut:{prot:null,fiber:null,ultra:false,late:false},food:null,checks:{},times:{},vo2:null,cva:null,real:false});
 /** Transforme l'état renvoyé par /api/state en journées pour le moteur. */
 function loadLive(S){
  for(const k in DAYS)delete DAYS[k];
- WEIGHT=S.profile?.weightKg||54;PT=[1.2*WEIGHT,1.6*WEIGHT];BIRTH=S.profile?.birthYear||1995;
+ WEIGHT=S.profile?.weightKg||54;PT=[1.2*WEIGHT,1.6*WEIGHT];BIRTH=S.profile?.birthYear||1995;if(S.profile?.food)FT={...FT,...S.profile.food};
  const recs=Object.fromEntries((S.days||[]).map(r=>[r.day,r])),man=S.manual||{};
  const first=[...Object.keys(recs),...Object.keys(man)].sort()[0]||TK;
  let dt=fromKey(first<key(addD(TODAY,-120))?key(addD(TODAY,-120)):first);
@@ -114,21 +116,23 @@ function loadLive(S){
    if(tg('sauna').length)d.sauna={n:3,min:15,temp:80,time:tg('sauna')[0].time};
    if(tg('cold').length)d.cold={min:2,temp:10,time:tg('cold')[0].time};
    d.coffees=tg('coffee').map(t=>t.time).sort();d.alcohol=tg('alcohol').length}
-  if(m.sauna!==undefined)d.sauna=m.sauna;if(m.cold!==undefined)d.cold=m.cold;if(m.coffees)d.coffees=[...m.coffees];if(m.alcohol!=null)d.alcohol=m.alcohol;if(m.prot!==undefined)d.nut.prot=m.prot;
+  if(m.sauna!==undefined)d.sauna=m.sauna;if(m.cold!==undefined)d.cold=m.cold;if(m.coffees)d.coffees=[...m.coffees];if(m.alcohol!=null)d.alcohol=m.alcohol;if(m.prot!==undefined)d.nut.prot=m.prot;if(m.food!==undefined)d.food=m.food;
   d.checks={...(m.checks||{})};d.times={...(m.times||{})};
   DAYS[k]=d;dt=addD(dt,1)}
 }
 const demoSave=()=>{try{localStorage.setItem('holo-demo',JSON.stringify(state.edits))}catch(e){}};
 function applyDemoEdits(){try{state.edits=JSON.parse(localStorage.getItem('holo-demo')||'{}')||{}}catch(e){state.edits={}}
  for(const k in state.edits)if(DAYS[k])Object.assign(DAYS[k],state.edits[k])}
-const patchOf=d=>({checks:d.checks,times:d.times,coffees:d.coffees,sauna:d.sauna,cold:d.cold,alcohol:d.alcohol,prot:d.nut.prot});
+const patchOf=d=>({checks:d.checks,times:d.times,coffees:d.coffees,sauna:d.sauna,cold:d.cold,alcohol:d.alcohol,prot:d.nut.prot,food:d.food||null});
 
 /* ---------- moteur d'impact ---------- */
 const weekCount=(k,id)=>{let c=0;for(let i=0;i<7;i++){const d=DAYS[key(addD(fromKey(k),-i))];if(d&&d.checks[id])c++}return c};
 const satCount=(k,id)=>{let c=0;for(let i=0;i<28;i++){const d=DAYS[key(addD(fromKey(k),-i))];if(d&&d.checks[id])c++}return c};
 function nutrients(d){
  const t={};for(const id in P){const q=d.checks[id]||0;for(const n in P[id].nut)t[n]=(t[n]||0)+P[id].nut[n]*q}
- t.caf=(t.caf||0)+d.coffees.length*CAF;t.protTot=(d.nut.prot||0)+(t.prot||0);return t}
+ t.caf=(t.caf||0)+d.coffees.length*CAF;
+ // Les totaux Foodvisor remplacent l'estimation des repas ; le shake de la checklist s'y ajoute.
+ t.protTot=(d.food?d.food.prot:(d.nut.prot||0))+(t.prot||0);return t}
 function caffeineAtBed(d){
  const b=bedOf(d),bed=mins(b)+(mins(b)<600?1440:0);
  let r=d.coffees.reduce((a,t)=>a+CAF*Math.pow(.5,Math.max(0,bed-mins(t))/300),0);
@@ -193,12 +197,33 @@ function actions(d){
  // sédentarité
  if(d.sitMax>=60){const v=d.sitMax>=120?-1:0;
   A.push({id:'sit',l:T('Assise','Sitting'),sub:T(`${hm(d.sitMax)} d’affilée`,`${hdur(d.sitMax/60)} straight`),q:T(`Plus longue période assise : ${hm(d.sitMax)} · alertes d’inactivité Oura`,`Longest sitting period: ${hdur(d.sitMax/60)} · Oura inactivity alerts`),im:[I('met',v,'Attendu','B',T('L’inactivité musculaire prolongée réduit l’activité de la lipoprotéine lipase et la captation du glucose ; des pauses actives toutes les 20 à 30 min abaissent glycémie et insulinémie post-prandiales.','Prolonged muscle inactivity reduces lipoprotein lipase activity and glucose uptake; active breaks every 20 to 30 min lower post-meal glucose and insulin.'),'sit'),I('coe',v,'Attendu','B',T('Circulation ralentie dans les jambes pendant l’immobilité prolongée.','Slower circulation in the legs during prolonged stillness.'))],reco:v<0?T('Lève-toi maintenant : 10 min de marche relancent la glycémie et la circulation. Ensuite, une pause debout toutes les 45 à 60 min.','Stand up now: 10 min of walking restarts glucose uptake and circulation. Then take a standing break every 45 to 60 min.'):T('Périodes assises raisonnables.','Reasonable sitting periods.')})}
- // nutrition
- {const p=nt.protTot,known=d.nut.prot!=null,im=[known?I('mus',p>=PT[0]?1:0,'Attendu','A',T(`${fr(p)} g de protéines sur une cible de ${fr(PT[0])} à ${fr(PT[1])} g (1,2 à 1,6 g/kg, poids lu dans Oura). Au-delà de 1,6 g/kg, le gain de masse maigre plafonne.`,`${fr(p)} g of protein against a ${fr(PT[0])} to ${fr(PT[1])} g target (1.2 to 1.6 g/kg, weight from Oura). Above 1.6 g/kg, lean mass gains plateau.`),'prot'):I('mus',0,'Attendu','A',T(`Protéines des repas pas encore renseignées${p?` (shake : ${fr(p)} g)`:''}. Cible : ${fr(PT[0])} à ${fr(PT[1])} g par jour.`,`Meal protein not logged yet${p?` (shake: ${fr(p)} g)`:''}. Target: ${fr(PT[0])} to ${fr(PT[1])} g a day.`),'prot')];
-  if(d.nut.fiber!=null)im.push(I('int',d.nut.fiber?1:0,'Attendu','B',d.nut.fiber?T('Fibres et légumes aux repas : bon pour le microbiome.','Fibre and vegetables at meals: good for the microbiome.'):T('Peu de fibres aujourd’hui.','Little fibre today.')));
+ // nutrition : totaux Foodvisor (capture ou saisie) si présents, sinon l'estimation des protéines
+ {const f=d.food,p=nt.protTot,known=!!f||d.nut.prot!=null,im=[],trained=d.sessions.some(s=>s.type!=='cardio'||s.min>=40);
+  const now=new Date(),open=d.date===TK&&now.getHours()<20; // journée en cours : les totaux ne sont pas complets
+  if(!known)im.push(I('mus',0,'Attendu','A',T(`Repas pas encore renseignés${p?` (shake : ${fr(p)} g)`:''}. Objectif Foodvisor : ${fr(FT.prot)} g de protéines, ${fr(FT.fib)} g de fibres, ${fr(FT.kcal)} kcal.`,`Meals not logged yet${p?` (shake: ${fr(p)} g)`:''}. Foodvisor goal: ${fr(FT.prot)} g protein, ${fr(FT.fib)} g fibre, ${fr(FT.kcal)} kcal.`),'prot'));
+  else im.push(I('mus',p>=PT[0]?1:0,'Attendu','A',T(`${fr(p)} g de protéines${d.checks.shake&&f?' (shake compris)':''} pour un objectif de ${fr(FT.prot)} g. Repère scientifique : 1,2 à 1,6 g/kg, soit ${fr(PT[0])} à ${fr(PT[1])} g ; au-delà de 1,6 g/kg, le gain de masse maigre plafonne.`,`${fr(p)} g of protein${d.checks.shake&&f?' (shake included)':''} against a ${fr(FT.prot)} g goal. Evidence range: 1.2 to 1.6 g/kg, i.e. ${fr(PT[0])} to ${fr(PT[1])} g; above 1.6 g/kg, lean mass gains plateau.`),'prot'));
+  if(f){
+   const fb=f.fib;
+   im.push(I('int',fb>=FT.fib?1:fb>=15||open?0:-1,'Attendu','A',fb>=FT.fib?T(`${fr(fb)} g de fibres : objectif atteint. Les fibres fermentées par le microbiote produisent des acides gras à chaîne courte (butyrate), qui nourrissent la muqueuse du côlon et entretiennent la diversité bactérienne.`,`${fr(fb)} g of fibre: goal reached. Fibre fermented by the microbiota yields short-chain fatty acids (butyrate) that feed the colon lining and sustain bacterial diversity.`):T(`${fr(fb)} g de fibres sur ${fr(FT.fib)} g${open?' (journée en cours)':''}. Sous 15 g par jour, le microbiote manque de substrat fermentescible et produit moins de butyrate.`,`${fr(fb)} g of fibre out of ${fr(FT.fib)} g${open?' (day in progress)':''}. Below 15 g a day, the microbiota lacks fermentable substrate and produces less butyrate.`),'fibg'));
+   if(fb>=25)im.push(I('coe',1,'Attendu','A',T(`Plus de 25 g de fibres : dans la méta-analyse du Lancet (185 cohortes, 58 essais), 25 à 29 g par jour sont associés à 15 à 30 % de mortalité cardiovasculaire et totale en moins, et à un LDL plus bas.`,`Over 25 g of fibre: in the Lancet meta-analysis (185 cohorts, 58 trials), 25 to 29 g a day is linked to 15 to 30 % lower cardiovascular and all-cause mortality, and lower LDL.`),'fib'));
+   const ratio=f.kcal/FT.kcal;
+   if(open)im.push(I('met',0,'Foodvisor','B',T(`${fr(f.kcal)} kcal à ce stade sur ${fr(FT.kcal)} : journée en cours, bilan ce soir.`,`${fr(f.kcal)} kcal so far out of ${fr(FT.kcal)}: day in progress, verdict tonight.`),'ebal'));
+   else if(ratio>1.15)im.push(I('met',-1,'Foodvisor','B',T(`${fr(f.kcal)} kcal, soit ${fr(f.kcal-FT.kcal)} de plus que l’objectif. Un excédent ponctuel est sans effet ; répété, environ 7 700 kcal d’excédent font 1 kg de masse grasse.`,`${fr(f.kcal)} kcal, ${fr(f.kcal-FT.kcal)} above your goal. A one-off surplus is harmless; repeated, roughly 7,700 kcal of surplus adds 1 kg of fat mass.`),'ebal'));
+   else if(ratio<.75&&trained)im.push(I('met',-1,'Foodvisor','A',T(`${fr(f.kcal)} kcal un jour d’entraînement, soit ${Math.round((1-ratio)*100)} % sous l’objectif : faible disponibilité énergétique, qui freine la récupération, la synthèse protéique et, si elle se répète, l’axe hormonal.`,`${fr(f.kcal)} kcal on a training day, ${Math.round((1-ratio)*100)} % below your goal: low energy availability, which slows recovery and protein synthesis and, if repeated, disturbs the hormonal axis.`),'lea'));
+   else if(ratio<.75)im.push(I('met',0,'Foodvisor','B',T(`${fr(f.kcal)} kcal, bien sous l’objectif de ${fr(FT.kcal)} : sans conséquence un jour de repos, à surveiller s’il se répète.`,`${fr(f.kcal)} kcal, well under your ${fr(FT.kcal)} goal: no harm on a rest day, worth watching if it repeats.`),'lea'));
+   else im.push(I('met',1,'Foodvisor','B',T(`${fr(f.kcal)} kcal pour un objectif de ${fr(FT.kcal)} : apport en phase avec ta dépense.`,`${fr(f.kcal)} kcal against a ${fr(FT.kcal)} goal: intake in step with your expenditure.`),'ebal'));
+   if(trained&&!open&&f.carbs<FT.carbs*.5)im.push(I('mus',0,'Attendu','B',T(`${fr(f.carbs)} g de glucides un jour de séance : le glycogène musculaire se reconstitue moins vite, la séance suivante peut en pâtir.`,`${fr(f.carbs)} g of carbs on a training day: muscle glycogen refills more slowly, which can cost the next session.`),'gly'));
+  }else if(d.nut.fiber!=null)im.push(I('int',d.nut.fiber?1:0,'Attendu','B',d.nut.fiber?T('Fibres et légumes aux repas : bon pour le microbiome.','Fibre and vegetables at meals: good for the microbiome.'):T('Peu de fibres aujourd’hui.','Little fibre today.')));
   if(d.nut.ultra)im.push(I('met',-1,'Attendu','B',T('Aliments ultra-transformés notés dans Foodvisor.','Ultra-processed foods logged in Foodvisor.')));
   if(d.nut.late)im.push(I('hor',-1,'Attendu','C',T('Repas tardif : peut retarder l’endormissement.','Late meal: may delay sleep onset.')));
-  A.push({id:'nut',l:'Nutrition',sub:known?T(`${fr(p)} g de protéines`,`${fr(p)} g protein`):T('protéines à noter','protein to log'),q:known?T(`Repas ${d.nut.prot} g${d.checks.shake?' + shake 22 g':''} de protéines`,`Meals ${d.nut.prot} g${d.checks.shake?' + shake 22 g':''} of protein`):T('Note tes protéines dans la checklist (l’import Foodvisor arrive ensuite).','Log your protein in the checklist (Foodvisor import comes next).'),im,reco:!known?T('Ajoute une estimation des protéines de tes repas dans la checklist : 20 à 30 g par portion de viande, poisson, tofu ou œufs.','Add an estimate of your meal protein in the checklist: 20 to 30 g per serving of meat, fish, tofu or eggs.'):p<PT[0]?T(`Il te manque ≈ ${fr(PT[0]-p)} g de protéines : un yaourt grec ou deux œufs au dîner suffisent.`,`You are ≈ ${fr(PT[0]-p)} g of protein short: a Greek yoghurt or two eggs at dinner will do.`):T('Cible de protéines atteinte.','Protein target reached.')})}
+  const src=f?(f.src==='capture'?T('capture Foodvisor','Foodvisor screenshot'):T('saisie','manual entry'))+(f.at?' · '+hh(new Date(f.at).toTimeString().slice(0,5)):''):'';
+  const gaps=[];if(f){if(p<FT.prot)gaps.push(T(`${fr(FT.prot-p)} g de protéines (deux œufs ≈ 13 g, 150 g de yaourt grec ≈ 15 g)`,`${fr(FT.prot-p)} g of protein (two eggs ≈ 13 g, 150 g of Greek yoghurt ≈ 15 g)`));if(f.fib<FT.fib)gaps.push(T(`${fr(FT.fib-f.fib)} g de fibres (150 g de lentilles cuites ≈ 12 g, 125 g de framboises ≈ 8 g, 1 c. à s. de chia ≈ 4 g)`,`${fr(FT.fib-f.fib)} g of fibre (150 g of cooked lentils ≈ 12 g, 125 g of raspberries ≈ 8 g, 1 tbsp of chia ≈ 4 g)`))}
+  const reco=!known?T('Importe la capture de ton écran Journal Foodvisor dans la checklist, ou saisis tes totaux à la main.','Import a screenshot of your Foodvisor Journal screen in the checklist, or enter your totals by hand.')
+   :f?(gaps.length?T(`${open?'D’ici ce soir, il te reste':'Il t’a manqué'} ${gaps.join(T(' et ',' and '))}.`,`${open?'Still to go tonight:':'You were short of'} ${gaps.join(' and ')}.`)+(open&&f.kcal<FT.kcal?T(` Budget restant : ≈ ${fr(FT.kcal-f.kcal)} kcal.`,` Remaining budget: ≈ ${fr(FT.kcal-f.kcal)} kcal.`):''):T('Protéines et fibres au rendez-vous.','Protein and fibre both on target.'))
+   :p<PT[0]?T(`Il te manque ≈ ${fr(PT[0]-p)} g de protéines : un yaourt grec ou deux œufs au dîner suffisent.`,`You are ≈ ${fr(PT[0]-p)} g of protein short: a Greek yoghurt or two eggs at dinner will do.`):T('Cible de protéines atteinte.','Protein target reached.');
+  A.push({id:'nut',l:'Nutrition',sub:f?`${fr(f.kcal)} kcal · ${fr(p)} g ${T('prot.','prot.')} · ${fr(f.fib)} g ${T('fibres','fibre')}`:known?T(`${fr(p)} g de protéines`,`${fr(p)} g protein`):T('repas à noter','meals to log'),
+   q:f?T(`Calories ${fr(f.kcal)} / ${fr(FT.kcal)} · protéines ${fr(p)} / ${fr(FT.prot)} g · glucides ${fr(f.carbs)} / ${fr(FT.carbs)} g · lipides ${fr(f.fat)} / ${fr(FT.fat)} g · fibres ${fr(f.fib)} / ${fr(FT.fib)} g · ${src}`,`Calories ${fr(f.kcal)} / ${fr(FT.kcal)} · protein ${fr(p)} / ${fr(FT.prot)} g · carbs ${fr(f.carbs)} / ${fr(FT.carbs)} g · fat ${fr(f.fat)} / ${fr(FT.fat)} g · fibre ${fr(f.fib)} / ${fr(FT.fib)} g · ${src}`)
+    :known?T(`Repas ${d.nut.prot} g${d.checks.shake?' + shake 22 g':''} de protéines`,`Meals ${d.nut.prot} g${d.checks.shake?' + shake 22 g':''} of protein`):T('Importe ta capture Foodvisor dans la checklist.','Import your Foodvisor screenshot in the checklist.'),im,reco})}
  // compléments soir
  {const c=d.checks,done=(c.mag?1:0)+(c.mela?1:0);
   A.push({id:'soir',l:T('Compléments soir','Evening supplements'),sub:done?`${done}/2`:T('à venir','to come'),q:T(`Magnésium ${c.mag?fr(nt.mg||0)+' mg (avec électrolytes)':'à prendre'} · mélatonine ${c.mela?'1,7 mg prise':'à prendre'}`,`Magnesium ${c.mag?fr(nt.mg||0)+' mg (with electrolytes)':'to take'} · melatonin ${c.mela?'1.7 mg taken':'to take'}`),
@@ -235,6 +260,11 @@ const REFS={
  cold:['Roberts et al.','J Physiol, 2015','Post-exercise cold water immersion attenuates acute anabolic signalling and long-term adaptations in muscle to strength training'],
  steps:['Paluch et al.','Lancet Public Health, 2022','Daily steps and all-cause mortality: a meta-analysis of 15 international cohorts'],
  sit:['Dunstan et al.','Diabetes Care, 2012','Breaking up prolonged sitting reduces postprandial glucose and insulin responses'],
+ fib:['Reynolds et al.','Lancet, 2019','Carbohydrate quality and human health: a series of systematic reviews and meta-analyses'],
+ fibg:['Makki et al.','Cell Host Microbe, 2018','The impact of dietary fiber on gut microbiota in host health and disease'],
+ lea:['Mountjoy et al.','Br J Sports Med, 2018','IOC consensus statement on relative energy deficiency in sport (RED-S): 2018 update'],
+ ebal:['Hall et al.','Lancet, 2011','Quantification of the effect of energy imbalance on bodyweight'],
+ gly:['Burke et al.','J Sports Sci, 2011','Carbohydrates for training and competition'],
  prot:['Morton et al.','Br J Sports Med, 2018','A systematic review, meta-analysis and meta-regression of the effect of protein supplementation on resistance training-induced gains in muscle mass and strength in healthy adults'],
  meal:['Schoenfeld et Aragon','J Int Soc Sports Nutr, 2018','How much protein can the body use in a single meal for muscle-building? Implications for daily protein distribution'],
  leu:['Witard et al.','Am J Clin Nutr, 2014','Myofibrillar muscle protein synthesis rates subsequent to a meal in response to increasing doses of whey protein at rest and after resistance exercise'],
@@ -274,6 +304,7 @@ function signals(mode){
   lateCaf:w7.filter(d=>d.coffees.length&&mins(d.coffees[d.coffees.length-1])>=840).length,
   saunas:w7.filter(d=>d.sauna).length,alc:w7.filter(d=>d.alcohol).length,
   steps:avg(w7,d=>d.steps),sit:avg(w7,d=>d.sitMax),prot:avg(w7,d=>nutrients(d).protTot),
+  ...(()=>{const fd=w7.filter(d=>d.food&&d.date!==TK),tr=fd.filter(d=>d.sessions.some(s=>s.type!=='cardio'||s.min>=40));return{foodDays:fd.length,fib:avg(fd,d=>d.food.fib),kcal:avg(fd,d=>d.food.kcal),trainDays:tr.length,kcalTrain:avg(tr,d=>d.food.kcal)}})(),
   bedSd:Math.sqrt(avg(nights,d=>{const x=mins(d.sleep.bed)-bm;return x*x})),
   refLate:!!(ref&&ref.coffees.length&&mins(ref.coffees[ref.coffees.length-1])>=840),refAlc:ref&&ref.alcohol}}
 const hmc=m=>{m=((Math.round(m)%1440)+1440)%1440;return pad(Math.floor(m/60))+':'+pad(m%60)};
@@ -310,6 +341,10 @@ function plan(mode){
  // protéines
  {const per=Math.round(.4*WEIGHT),hi=Math.round(.55*WEIGHT);
   R.push({slot:T('Tes 2 repas + shake','Your 2 meals + shake'),t:T(`Au moins ${per} à ${hi} g de protéines par repas`,`At least ${per} to ${hi} g of protein per meal`),body:T(`Avec 2 repas par jour, la répartition compte : environ 0,4 g/kg par prise (≈ ${per} g) maximise la synthèse protéique, avec 2 à 3 g de leucine pour franchir le seuil d’activation de mTORC1. Pas besoin d’ajouter un petit-déjeuner ; charge davantage tes deux repas.`,`With 2 meals a day, distribution matters: about 0.4 g/kg per serving (≈ ${per} g) maximises protein synthesis, with 2 to 3 g of leucine to cross the mTORC1 activation threshold. No need to add breakfast; load up your two meals instead.`),data:T(`Moyenne 7 j : ${fr(S.prot)} g par jour pour une cible de ${fr(PT[0])} à ${fr(PT[1])} g`,`7-day average: ${fr(S.prot)} g a day against a ${fr(PT[0])} to ${fr(PT[1])} g target`),ref:'meal',g:'B',q:'protein distribution per meal muscle protein synthesis',st:S.prot<PT[0]?'mix':'pos'})}
+ // fibres (moyenne des jours renseignés dans Foodvisor, hors aujourd'hui)
+ if(S.foodDays&&S.fib<FT.fib*.9)R.push({slot:T('Tes 2 repas','Your 2 meals'),t:T(`Monter à ${fr(FT.fib)} g de fibres`,`Get up to ${fr(FT.fib)} g of fibre`),body:T(`Les fibres fermentées par le microbiote donnent du butyrate, qui nourrit la muqueuse du côlon et calme l’inflammation ; les fibres visqueuses abaissent le LDL et lissent la glycémie après le repas. 25 à 29 g par jour est la zone associée au plus fort bénéfice. Le plus simple : une portion de légumineuses (150 g cuites ≈ 12 g), un fruit à baies et une cuillère de chia ou de lin.`,`Fibre fermented by the microbiota yields butyrate, which feeds the colon lining and dampens inflammation; viscous fibre lowers LDL and smooths post-meal glucose. 25 to 29 g a day is the range tied to the largest benefit. Easiest route: a serving of pulses (150 g cooked ≈ 12 g), a berry fruit and a spoon of chia or flax.`),data:T(`Moyenne : ${fr(S.fib)} g par jour sur ${S.foodDays} jour${S.foodDays>1?'s':''} renseigné${S.foodDays>1?'s':''} (objectif ${fr(FT.fib)} g)`,`Average: ${fr(S.fib)} g a day over ${S.foodDays} logged day${S.foodDays>1?'s':''} (goal ${fr(FT.fib)} g)`),ref:'fib',g:'A',q:'dietary fibre intake mortality cardiovascular meta-analysis',st:'mix'});
+ // énergie les jours d'entraînement
+ if(S.trainDays>=2&&S.kcalTrain<FT.kcal*.8)R.push({slot:T('Les jours de séance','On training days'),t:T('Manger à la hauteur de l’entraînement','Eat to match your training'),body:T(`Tes jours de séance tombent nettement sous ton objectif calorique. Une faible disponibilité énergétique, même modérée, ralentit la synthèse protéique et la récupération, et peut perturber l’axe hormonal si elle dure. Ajoute une collation glucides + protéines dans l’heure qui suit la séance.`,`Your training days land well below your calorie goal. Low energy availability, even moderate, slows protein synthesis and recovery, and can disturb the hormonal axis if it lasts. Add a carb + protein snack within an hour of the session.`),data:T(`Moyenne des jours de séance : ${fr(S.kcalTrain)} kcal sur ${fr(FT.kcal)} (${S.trainDays} jours)`,`Training-day average: ${fr(S.kcalTrain)} kcal out of ${fr(FT.kcal)} (${S.trainDays} days)`),ref:'lea',g:'A',q:'low energy availability RED-S recovery',st:'mix'});
  // froid / sauna
  if(pw.k==='force'&&st!=='rest')R.push({slot:T('Après la séance','After the session'),t:T('Pas de bain froid dans les 6 h après la musculation','No cold plunge within 6 hours of strength training'),body:T('L’immersion froide post-exercice réduit l’inflammation locale, mais atténue aussi la signalisation anabolique (p70S6K) et les gains de force et d’hypertrophie sur 12 semaines. Le sauna, lui, n’a pas cet effet.','Post-exercise cold immersion reduces local inflammation but also blunts anabolic signalling (p70S6K) and strength and hypertrophy gains over 12 weeks. Sauna does not have this effect.'),data:T('Séance de force prévue','Strength session planned'),ref:'cold',g:'B',q:'cold water immersion resistance training hypertrophy',st:'mix'});
  else if(st==='rest'&&Math.abs(S.temp)<=.4)R.push({slot:T('Matin','Morning'),t:T('Bain froid court (1 à 3 min) possible','A short cold plunge (1 to 3 min) is fine'),body:T('Un jour sans séance de force, le froid matinal augmente fortement la noradrénaline et la dopamine circulantes : vigilance et humeur sans coût sur l’hypertrophie.','On a day without strength training, morning cold sharply raises circulating noradrenaline and dopamine: alertness and mood with no cost to hypertrophy.'),data:T('Aucune séance de force prévue','No strength session planned'),ref:'coldNa',g:'B',q:'cold water immersion noradrenaline dopamine',st:'pos'});

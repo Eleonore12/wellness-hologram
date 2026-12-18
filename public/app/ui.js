@@ -5,7 +5,7 @@ let sel={t:'a',id:'sauna'},A=[],ST={};
 const ic=(n,c)=>`<svg class="i${c?' '+c:''}"><use href="#i-${n}"/></svg>`;
 const stOf=v=>v>0?'pos':v<0?'neg':'neu';
 const evM=g=>{const n={A:3,B:2,C:1}[g]||1;return `<span class="ev" title="${T('Niveau de preuve','Evidence level')} ${g}">${[6,9,12].map((h,i)=>`<i style="height:${h}px" class="${i<n?'on':''}"></i>`).join('')}</span>`};
-const swatch=(i)=>`<svg class="ln" viewBox="0 0 22 10"><path d="M1 5h20" stroke="var(--c)" stroke-width="2" ${i.kind==='Mesuré'?'':'stroke-dasharray="4 3"'} stroke-linecap="round"/></svg>`;
+const swatch=(i)=>`<svg class="ln" viewBox="0 0 22 10"><path d="M1 5h20" stroke="var(--c)" stroke-width="2" ${i.kind!=='Attendu'?'':'stroke-dasharray="4 3"'} stroke-linecap="round"/></svg>`;
 function timeOf(a,d){const id=a.id;if(a.at)return a.at;
  if(id==='sleep')return'07:00';if(id==='cafe')return d.coffees[0];if(id==='matin')return d.times.d3k2||'08:10';
  if(id==='sauna')return d.sauna.time;if(id==='cold')return d.cold.time;
@@ -19,7 +19,7 @@ function renderTimeline(){
  if(matchMedia('(max-width:759px)').matches){const b=tl.querySelector('[aria-pressed=true]');if(b)tl.scrollLeft=b.parentNode.offsetLeft-tl.clientWidth/2+b.parentNode.offsetWidth/2}}
 function renderSys(){$('sys').innerHTML=SYS.map(s=>`<button class="${ST[s.id].st}" data-s="${s.id}" aria-pressed="${sel.t==='s'&&sel.id===s.id}"><b>${esc(s.n)}</b><s></s><small>${STL[ST[s.id].st]}</small></button>`).join('')}
 const vLab=v=>v>1?T('Très positif','Very positive'):v>0?T('Positif','Positive'):v<-1?T('Très négatif','Very negative'):v<0?T('Négatif','Negative'):T('Neutre','Neutral');
-const impLi=(i,lab,btn)=>`<li class="${stOf(i.v)}">${btn?`<button data-a="${btn}">`:''}${swatch(i)}<div class="t"><b>${esc(lab)}</b><em>${vLab(i.v)}</em></div><p>${esc(i.text)}</p><div class="meta"><span>${i.kind==='Mesuré'?T('Mesuré par Oura','Measured by Oura'):T('Attendu selon la littérature','Expected from the literature')}</span>${evM(i.grade)}<span>${T('Preuve','Evidence')} ${i.grade}</span>${i.ref?refA(i.ref):''}</div>${btn?'</button>':''}</li>`;
+const impLi=(i,lab,btn)=>`<li class="${stOf(i.v)}">${btn?`<button data-a="${btn}">`:''}${swatch(i)}<div class="t"><b>${esc(lab)}</b><em>${vLab(i.v)}</em></div><p>${esc(i.text)}</p><div class="meta"><span>${i.kind==='Mesuré'?T('Mesuré par Oura','Measured by Oura'):i.kind==='Foodvisor'?T('D’après ton journal Foodvisor','From your Foodvisor log'):T('Attendu selon la littérature','Expected from the literature')}</span>${evM(i.grade)}<span>${T('Preuve','Evidence')} ${i.grade}</span>${i.ref?refA(i.ref):''}</div>${btn?'</button>':''}</li>`;
 function renderCard(){
  const d=DAYS[state.cur];let h='';
  if(sel.t==='a'){const a=A.find(x=>x.id===sel.id)||A[0];if(!a)return;sel.id=a.id;
@@ -50,11 +50,13 @@ function renderChecklist(){
  const g=(t,ids,btn)=>ids.length?`<div class="grp"><h3>${t}${btn?`<button class="all" data-all="${btn}">${T('Tout cocher','Tick all')}</button>`:''}</h3>${ids.map(row).join('')}</div>`:'';
  const trig=Object.keys(P).filter(id=>P[id].grp==='trig'&&(P[id].trig==='heat'?(d.sauna||d.sessions.length):d.sessions.some(s=>s.type==='muscu')));
  const n=d.coffees.length;
- $('ck').innerHTML=g(T('Matin','Morning'),['d3k2','vitc','crea','omega','bresil'],'matin')+g(T('À fréquence cible','Target frequency'),['mct','qualia'])+
+ $('ck').innerHTML=foodGroup(d)+g(T('Matin','Morning'),['d3k2','vitc','crea','omega','bresil'],'matin')+g(T('À fréquence cible','Target frequency'),['mct','qualia'])+
   `<div class="grp"><h3>${T('Café','Coffee')}<span class="cfn">${n?T(`${n} · ≈ ${n*CAF} mg de caféine`,`${n} · ≈ ${n*CAF} mg caffeine`):''}</span></h3>${d.coffees.map((t,i)=>`<div class="cfr"><label for="cf${i}">${T('Café','Coffee')} ${i+1}</label><input type="time" id="cf${i}" data-cf="${i}" data-orig="${t}" value="${t}" step="300" required><button class="cfx" data-cx="${i}" aria-label="${T(`Retirer le café ${i+1}`,`Remove coffee ${i+1}`)}">${ic('min')}</button></div>`).join('')}<button class="cfa" data-cadd>${ic('plus')}<span>${T('Ajouter un café','Add a coffee')}</span></button><p class="cfh">${T('Règle l’heure à laquelle tu l’as bu : c’est elle qui compte pour le sommeil.','Set the time you drank it: that is what matters for sleep.')}</p></div>`+manualGroup(d)+
   g(T('Après l’effort','After exercise'),trig)+g(T('Soir','Evening'),['mag','mela'],'soir')}
 function renderNutrients(){const n=nutrients(DAYS[state.cur]);
- const L=[[T('Vitamine D','Vitamin D'),n.vitD||0,100,fr(n.vitD||0)+' / 100 µg',(n.vitD||0)>=90?'mix':'pos',100],[T('Caféine','Caffeine'),n.caf,450,fr(n.caf)+' / 400 mg',n.caf>400?'neg':'pos',400],[T('Magnésium','Magnesium'),n.mg||0,300,fr(n.mg||0)+' / 250 mg',(n.mg||0)>250?'mix':'pos',250],[T('Vitamine B6','Vitamin B6'),n.b6||0,12,fr(n.b6||0,1)+' / 12 mg','pos',12],[T('Protéines','Protein'),n.protTot,PT[1]*1.1,fr(n.protTot)+' / '+fr(PT[0])+' g',n.protTot>=PT[0]?'pos':'mix',PT[0]],[T('Vitamine C','Vitamin C'),n.vitC||0,800,fr(n.vitC||0)+' mg','pos',null],['EPA + DHA',(n.epa||0)+(n.dha||0),1000,fr((n.epa||0)+(n.dha||0))+' mg','pos',null],['Sodium',n.na||0,600,fr(n.na||0)+' mg','neu',null]];
+ const L=[[T('Vitamine D','Vitamin D'),n.vitD||0,100,fr(n.vitD||0)+' / 100 µg',(n.vitD||0)>=90?'mix':'pos',100],[T('Caféine','Caffeine'),n.caf,450,fr(n.caf)+' / 400 mg',n.caf>400?'neg':'pos',400],[T('Magnésium','Magnesium'),n.mg||0,300,fr(n.mg||0)+' / 250 mg',(n.mg||0)>250?'mix':'pos',250],[T('Vitamine B6','Vitamin B6'),n.b6||0,12,fr(n.b6||0,1)+' / 12 mg','pos',12],[T('Protéines','Protein'),n.protTot,FT.prot*1.2,fr(n.protTot)+' / '+fr(FT.prot)+' g',n.protTot>=PT[0]?'pos':'mix',FT.prot],[T('Vitamine C','Vitamin C'),n.vitC||0,800,fr(n.vitC||0)+' mg','pos',null],['EPA + DHA',(n.epa||0)+(n.dha||0),1000,fr((n.epa||0)+(n.dha||0))+' mg','pos',null],['Sodium',n.na||0,600,fr(n.na||0)+' mg','neu',null]];
+ const f=DAYS[state.cur].food;
+ if(f)L.unshift([T('Calories','Calories'),f.kcal,FT.kcal*1.3,fr(f.kcal)+' / '+fr(FT.kcal)+' kcal',f.kcal>FT.kcal*1.15?'neg':'pos',FT.kcal],[T('Glucides','Carbs'),f.carbs,FT.carbs*1.3,fr(f.carbs)+' / '+fr(FT.carbs)+' g','neu',FT.carbs],[T('Lipides','Fat'),f.fat,FT.fat*1.3,fr(f.fat)+' / '+fr(FT.fat)+' g','neu',FT.fat],[T('Fibres','Fibre'),f.fib,FT.fib*1.3,fr(f.fib)+' / '+fr(FT.fib)+' g',f.fib>=FT.fib?'pos':'mix',FT.fib]);
  $('nut').innerHTML=L.map(x=>gauge(...x)).join('')}
 let calM=new Date(TODAY.getFullYear(),TODAY.getMonth(),1);
 function renderCal(){const y=calM.getFullYear(),m=calM.getMonth(),first=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate();
@@ -116,7 +118,7 @@ document.addEventListener('keydown',e=>{const el=e.target;if(e.key==='Enter'&&el
 function select(s){sel=s;renderTimeline();renderSys();renderCard();colorOrgans()}
 function setDay(k){state.cur=k;const d=fromKey(k);calM=new Date(d.getFullYear(),d.getMonth(),1);if(d>weekEnd||d<=addD(weekEnd,-7))weekEnd=addD(d,3)>TODAY?TODAY:addD(d,3);renderAll()}
 function edit(fn){const d=DAYS[state.cur];fn(d);
- if(MODE==='live'){saveLive(d)}else{state.edits[d.date]={checks:{...d.checks},times:{...d.times},coffees:[...d.coffees],sauna:d.sauna,cold:d.cold,alcohol:d.alcohol,nut:{...d.nut}};demoSave()}
+ if(MODE==='live'){saveLive(d)}else{state.edits[d.date]={checks:{...d.checks},times:{...d.times},coffees:[...d.coffees],sauna:d.sauna,cold:d.cold,alcohol:d.alcohol,nut:{...d.nut},food:d.food};demoSave()}
  renderAll()}
 
 /* ---------- événements ---------- */
@@ -127,6 +129,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(ds.t)edit(d=>{const id=ds.t;if(d.checks[id]){d.checks[id]=0;delete d.times[id]}else{d.checks[id]=P[id].def;d.times[id]=nowHM()}});
  else if(ds.p||ds.m)edit(d=>{const id=ds.p||ds.m,p=P[id],q=d.checks[id]||p.def;const nq=Math.max(p.min||1,Math.min(p.max,q+(ds.p?1:-1)));if(!d.checks[id])d.times[id]=nowHM();d.checks[id]=nq});
  else if(ds.all)edit(d=>{Object.keys(P).filter(id=>P[id].grp===ds.all).forEach(id=>{if(!d.checks[id]){d.checks[id]=P[id].def;d.times[id]=nowHM()}})});
+ else if('fvman' in ds)fvManual();
+ else if('fvsave' in ds)fvSave();
+ else if('fvclose' in ds){$('fvDlg').close();fvState=null}
  else if('cadd' in ds){let v;edit(d=>{v=coffeeDefault(d);d.coffees.push(v);d.coffees.sort()});const i=DAYS[state.cur].coffees.lastIndexOf(v),el=$('cf'+i);if(el){el.focus();try{el.showPicker&&el.showPicker()}catch(e){}}}
  else if(ds.cx!=null)edit(d=>{d.coffees.splice(+ds.cx,1)});
  else if(ds.d)setDay(ds.d);
@@ -273,7 +278,7 @@ function drawLines(tmp){
  let h='';const seen=new Set();
  L.forEach(([c,sys,i])=>{const[ax,ay]=proj(sys,tmp),col=COL[stOf(i.v)];
   const d=side?`M${c[0]},${c[1]} C${c[0]+(ax-c[0])*.55},${c[1]} ${ax-(ax-c[0])*.35},${ay} ${ax},${ay}`:`M${c[0]},${c[1]} C${c[0]},${c[1]+(ay-c[1])*.55} ${ax},${ay-(ay-c[1])*.35} ${ax},${ay}`;
-  h+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="${i.kind==='Mesuré'?1.8:1.4}" ${i.kind==='Mesuré'?'':'stroke-dasharray="5 4"'} stroke-linecap="round" opacity=".85"/><circle cx="${ax}" cy="${ay}" r="3.5" fill="${col}"/><circle cx="${ax}" cy="${ay}" r="9" fill="none" stroke="${col}" stroke-width="1" opacity=".45"/>`;seen.add(sys)});
+  h+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="${i.kind!=='Attendu'?1.8:1.4}" ${i.kind!=='Attendu'?'':'stroke-dasharray="5 4"'} stroke-linecap="round" opacity=".85"/><circle cx="${ax}" cy="${ay}" r="3.5" fill="${col}"/><circle cx="${ax}" cy="${ay}" r="9" fill="none" stroke="${col}" stroke-width="1" opacity=".45"/>`;seen.add(sys)});
  ov.innerHTML=h;
  const pos=[...seen].map(id=>{const[x,y]=proj(id,tmp);return{id,x,y}}).sort((a,b)=>a.y-b.y),placed=[];
  pos.forEach(p=>{for(const q of placed)if(Math.abs(p.y-q.y)<26&&Math.abs(p.x-q.x)<160)p.y=q.y+26;placed.push(p)});
@@ -327,7 +332,36 @@ function manualGroup(d){
   st('Sauna',sa?T(`${sa.n} × ${sa.min} min à ${sa.temp} °C · ${hh(sa.time)}`,`${sa.n} × ${sa.min} min at ${sa.temp} °C · ${sa.time}`):T('séances de 15 min à 80 °C','15 min sessions at 80 °C'),sa?sa.n:0,'sauna')+
   st(T('Bain froid','Cold plunge'),co?T(`${co.min} min à ${co.temp} °C · ${hh(co.time)}`,`${co.min} min at ${co.temp} °C · ${co.time}`):T('minutes à 10 °C','minutes at 10 °C'),co?co.min:0,'cold')+
   st(T('Alcool','Alcohol'),T('verres','drinks'),d.alcohol||0,'alc')+
-  st(T('Protéines des repas','Meal protein'),T('estimation en grammes, hors shake','estimate in grams, excluding the shake'),d.nut.prot==null?'—':d.nut.prot,'prot')+'</div>'}
+  (d.food?'':st(T('Protéines des repas','Meal protein'),T('estimation en grammes, hors shake','estimate in grams, excluding the shake'),d.nut.prot==null?'—':d.nut.prot,'prot'))+'</div>'}
+/* ---------- assiette Foodvisor ---------- */
+function foodGroup(d){const f=d.food,row=(l,v,t,u)=>`<div class="fvm"><span>${l}</span><b>${fr(v)}</b><small>/ ${fr(t)} ${u}</small></div>`;
+ return `<div class="grp fvg"><h3>${T('Assiette du jour','Today’s plate')}<span class="cfn">${f?(f.src==='capture'?T('capture Foodvisor','Foodvisor screenshot'):T('saisie','manual entry'))+(f.at?' · '+new Date(f.at).toTimeString().slice(0,5):''):''}</span></h3>`+
+  (f?`<div class="fvms">${row(T('Calories','Calories'),f.kcal,FT.kcal,'kcal')+row(T('Protéines','Protein'),f.prot,FT.prot,'g')+row(T('Glucides','Carbs'),f.carbs,FT.carbs,'g')+row(T('Lipides','Fat'),f.fat,FT.fat,'g')+row(T('Fibres','Fibre'),f.fib,FT.fib,'g')}</div>`:`<p class="cfh" style="margin:0 0 10px">${T('Prends une capture de ton écran Journal dans Foodvisor (celui avec les quatre anneaux) et importe-la : les chiffres sont lus sur ton appareil, rien n’est envoyé.','Take a screenshot of your Foodvisor Journal screen (the one with the four rings) and import it: the numbers are read on your device, nothing is uploaded.')}</p>`)+
+  `<div class="fva"><label class="cfa fvbtn">${ic('plus')}<span>${f?T('Nouvelle capture','New screenshot'):T('Importer une capture Foodvisor','Import a Foodvisor screenshot')}</span><input type="file" accept="image/*" data-fvfile hidden></label><button class="cfa" data-fvman>${f?T('Corriger','Edit'):T('Saisir à la main','Enter by hand')}</button></div></div>`}
+const FVK=[['kcal','Calories','kcal'],['prot',['Protéines','Protein'],'g'],['carbs',['Glucides','Carbs'],'g'],['fat',['Lipides','Fat'],'g'],['fib',['Fibres','Fibre'],'g']];
+let fvState=null;
+function fvOpen(){const dl=$('fvDlg');if(!dl.open)dl.showModal();fvRender()}
+function fvRender(){const s=fvState,el=$('fvBody');if(!s)return;
+ if(s.reading){el.innerHTML=`<p class="fvp">${T('Lecture de la capture…','Reading the screenshot…')} ${s.pct||0} %</p><div class="fvbar"><i style="width:${s.pct||0}%"></i></div><p class="cfh">${T('L’image est lue sur ton appareil, elle n’est envoyée nulle part.','The image is read on your device and sent nowhere.')}</p>`;return}
+ el.innerHTML=(s.note?`<p class="cfh fvnote">${esc(s.note)}</p>`:'')+`<label class="fvf"><span>${T('Jour','Day')}</span><input type="date" id="fvDate" value="${s.date}" max="${TK}" required></label>`+
+  FVK.map(([k,l,u])=>`<label class="fvf"><span>${Array.isArray(l)?T(l[0],l[1]):l} <small>/ ${fr(FT[k])} ${u}</small></span><input id="fv_${k}" inputmode="decimal" value="${s.v[k]??''}" placeholder="0" required></label>`).join('')+
+  `<p class="cfh">${T('Le shake de la checklist s’ajoute aux protéines, sauf si tu l’as aussi noté dans Foodvisor. Une nouvelle capture du même jour remplace la précédente.','The shake from the checklist is added to protein, unless you also logged it in Foodvisor. A new screenshot of the same day replaces the previous one.')}</p>`}
+async function fvRead(file){fvState={reading:true,pct:0};fvOpen();
+ try{const r=await FoodOCR.read(file,p=>{if(fvState&&fvState.reading){fvState.pct=p;fvRender()}});
+  const miss=['prot','carbs','fat','fib'].filter(k=>r[k]==null),names={prot:T('protéines','protein'),carbs:T('glucides','carbs'),fat:T('lipides','fat'),fib:T('fibres','fibre')};
+  const notes=[miss.length?T(`Non lu : ${miss.map(k=>names[k]).join(', ')}. Complète à la main.`,`Not read: ${miss.map(k=>names[k]).join(', ')}. Fill in by hand.`):'',r.kcalEstimated?T('Calories non lues : estimées à partir des macros.','Calories not read: estimated from the macros.'):''].filter(Boolean);
+  fvState={src:'capture',date:r.day==='yesterday'?key(addD(fromKey(TK),-1)):state.cur>TK?TK:state.cur===TK||r.day==='today'?TK:state.cur,v:{kcal:r.kcal,prot:r.prot,carbs:r.carbs,fat:r.fat,fib:r.fib},note:notes.join(' ')||T('Vérifie les chiffres avant d’enregistrer.','Check the numbers before saving.')}}
+ catch(e){fvState={src:'manuel',date:state.cur,v:{},note:T('Lecture de la capture impossible. Saisis les chiffres à la main.','Could not read the screenshot. Enter the numbers by hand.')}}
+ fvRender()}
+function fvManual(){const f=DAYS[state.cur].food;fvState={src:f?f.src:'manuel',date:state.cur,v:f?{kcal:f.kcal,prot:f.prot,carbs:f.carbs,fat:f.fat,fib:f.fib}:{},note:''};fvOpen()}
+function fvSave(){if(!fvState||fvState.reading)return;const date=$('fvDate').value,v={};
+ for(const [k] of FVK){const x=Number(String($('fv_'+k).value).replace(',','.'));if(!Number.isFinite(x)||x<0||x>(k==='kcal'?8000:800)){$('fv_'+k).focus();toast(T('Valeur à corriger.','Value to fix.'));return}v[k]=x}
+ const d=DAYS[date];if(!d||date>TK){toast(T('Jour hors de l’historique.','Day outside the history.'));return}
+ d.food={...v,src:fvState.src,at:new Date().toISOString()};
+ if(MODE==='live')saveLive(d);else{state.edits[d.date]={...(state.edits[d.date]||{}),food:d.food};demoSave()}
+ $('fvDlg').close();fvState=null;if(date!==state.cur)setDay(date);else renderAll();
+ toast(T(`Assiette du ${fromKey(date).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})} enregistrée`,`Plate for ${fromKey(date).toLocaleDateString('en-GB',{day:'numeric',month:'long'})} saved`))}
+document.addEventListener('change',e=>{const el=e.target;if(el.matches&&el.matches('[data-fvfile]')){const f=el.files&&el.files[0];el.value='';if(f)fvRead(f)}});
 function manualEdit(k,up){edit(d=>{const now=nowHM();
  if(k==='sauna'){const n=Math.max(0,Math.min(8,(d.sauna?d.sauna.n:0)+(up?1:-1)));d.sauna=n?{n,min:15,temp:80,time:d.sauna?d.sauna.time:now}:null}
  else if(k==='cold'){const m=Math.max(0,Math.min(15,(d.cold?d.cold.min:0)+(up?1:-1)));d.cold=m?{min:m,temp:10,time:d.cold?d.cold.time:now}:null}
