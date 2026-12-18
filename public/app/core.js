@@ -32,6 +32,7 @@ const P={
 const PN=id=>P[id].n[LG==='en'?1:0],PD=id=>P[id].d[LG==='en'?1:0];
 const CAF=90;let WEIGHT=54,PT=[1.2*WEIGHT,1.6*WEIGHT],BIRTH=1995;
 const COL={pos:'#3df2c0',neu:'#7690a6',mix:'#ffc35c',neg:'#ff5f78'};
+let SKIN='glass';try{const s=localStorage.getItem('holo-skin');if(s==='holo'||s==='glass')SKIN=s}catch(e){}
 function setData(){const k=LG==='en'?1:0;
  SYSB.forEach((s,i)=>{SYS[i].n=s[1][k];SYS[i].sub=s[2][k];SYS[i].sig=s[3]?s[3][k]:null});
  SN=Object.fromEntries(SYS.map(s=>[s.id,s.n]));
@@ -85,11 +86,12 @@ function genDemo(){
   const t=(p,v)=>r()<p?v:0;
   const muscu=ses.some(s=>s.type==='muscu');
   const checks={d3k2:t(.94,3),vitc:t(.9,8),crea:t(.93,5),omega:t(.92,3),bresil:t(.9,2),mct:t(.72,5),qualia:(wd===2||wd===4||wd===6)?t(.9,6):0,mag:t(.95,1),mela:t(.96,1),elec:(sauna||ses.length)?t(.8,2):0,shake:muscu?t(.85,1):0};
-  DAYS[k]={date:k,sleep:{dur,deep,hrv,hrv30,rhr,rhr30,temp:Math.round(n()*20)/100,bed:'23:'+pad(20+Math.floor(r()*30))},steps:Math.round(4500+r()*6500),sitMax:Math.round(40+r()*130),sessions:ses,sauna,cold,coffees,alcohol,nut:{prot:Math.round(40+r()*24),fiber:r()<.7,ultra:r()<.15,late:r()<.2},checks,times:{}};
+  const readiness=Math.max(40,Math.min(95,Math.round(72+(hrv-hrv30)*1.3+(dur-7.2)*9-(pl.alcohol?8:0))));
+  DAYS[k]={date:k,readiness,sleep:{dur,deep,hrv,hrv30,rhr,rhr30,temp:Math.round(n()*20)/100,bed:'23:'+pad(20+Math.floor(r()*30))},steps:Math.round(4500+r()*6500),sitMax:Math.round(40+r()*130),sessions:ses,sauna,cold,coffees,alcohol,nut:{prot:Math.round(40+r()*24),fiber:r()<.7,ultra:r()<.15,late:r()<.2},checks,times:{}};
   prev={late,sauna,alcohol};
  }
  const d=DAYS[TK];
- Object.assign(d,{sleep:{...d.sleep,dur:6.87,deep:58,hrv:58,rhr:54,temp:.08,bed:'23:40'},steps:6240,sitMax:135,sessions:[{type:'muscu',min:45,time:'12:30'}],sauna:{n:4,min:15,temp:80,time:'18:15'},cold:{min:2,temp:10,time:'19:20'},coffees:['08:05','11:40','15:10'],alcohol:0,nut:{prot:44,fiber:true,ultra:false,late:false},checks:{d3k2:3,vitc:8,crea:5,omega:3,bresil:2,mct:5,qualia:6,mag:0,mela:0,elec:0,shake:1},times:{d3k2:'08:12',vitc:'08:12',crea:'08:12',omega:'08:12',bresil:'08:12',mct:'08:05',qualia:'08:20',shake:'13:25'}});
+ Object.assign(d,{readiness:74,sleep:{...d.sleep,dur:6.87,deep:58,hrv:58,rhr:54,temp:.08,bed:'23:40'},steps:6240,sitMax:135,sessions:[{type:'muscu',min:45,time:'12:30'}],sauna:{n:4,min:15,temp:80,time:'18:15'},cold:{min:2,temp:10,time:'19:20'},coffees:['08:05','11:40','15:10'],alcohol:0,nut:{prot:44,fiber:true,ultra:false,late:false},checks:{d3k2:3,vitc:8,crea:5,omega:3,bresil:2,mct:5,qualia:6,mag:0,mela:0,elec:0,shake:1},times:{d3k2:'08:12',vitc:'08:12',crea:'08:12',omega:'08:12',bresil:'08:12',mct:'08:05',qualia:'08:20',shake:'13:25'}});
 }
 
 /* ---------- données réelles (API de l'app) ---------- */
@@ -107,7 +109,7 @@ function loadLive(S){
  while(dt<=TODAY){const k=key(dt),r=recs[k],m=man[k]||{},d=emptyDay(k);
   if(r){d.real=true;
    if(r.sleepMin){d.sleep={dur:r.sleepMin/60,deep:r.deepMin??null,hrv:r.hrvMs??null,rhr:r.restingHr??null,temp:r.tempDev??0,bed:r.bedtime||'23:30',resp:r.respRate??null,hrv30:avg(hrvH),rhr30:avg(rhrH)};if(r.hrvMs!=null)hrvH.push(r.hrvMs);if(r.restingHr!=null)rhrH.push(r.restingHr)}
-   d.steps=r.steps??0;d.sitMax=r.sitMaxMin??0;d.vo2=r.vo2max??null;d.cva=r.vascularAge??null;
+   d.steps=r.steps??0;d.sitMax=r.sitMaxMin??0;d.vo2=r.vo2max??null;d.cva=r.vascularAge??null;d.readiness=r.readiness??null;
    d.sessions=(r.workouts||[]).filter(w=>w.kind!=='other'&&w.minutes>=10).map(w=>({type:w.kind,min:w.minutes,time:w.time,label:w.label,src:w.source}));
    const tags=r.tags||[],tg=k=>tags.filter(t=>t.kind===k);
    if(tg('sauna').length)d.sauna={n:3,min:15,temp:80,time:tg('sauna')[0].time};

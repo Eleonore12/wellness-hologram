@@ -7,7 +7,7 @@
 <meta name="claude:search" content="Prototype d'app de santé personnelle : un corps hologramme translucide en 3D montre l'impact des actions de la journée (sommeil, café, compléments, sauna, bain froid, séances, sédentarité) sur dix systèmes du corps, reliés à une timeline du jour, avec une fiche d'impact scientifique et une recommandation. On y coche ses compléments, on suit ses nutriments, on parcourt un calendrier et un journal des jours passés, reçoit des recommandations du jour ou du lendemain fondées sur la littérature scientifique, avec références, et suit sa progression. Interface d'instrument médical futuriste, cyan sur fond nuit.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Saira:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Saira:wght@200;300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#03080e;--s1:#07111b;--s2:#0b1825;--s3:#102234;--hair:rgba(130,205,255,.11);--hair2:rgba(130,205,255,.2);--ink:#e7f3fb;--mute:#8ea6b8;--dim:#7d96a9;--cy:#62d6ff;--pos:#45e6b5;--mix:#f6b94f;--neg:#ff6c80;--neu:#6f8597;--sh:0 18px 40px -18px rgba(0,0,0,.75),0 2px 6px rgba(0,0,0,.35);--mono:"IBM Plex Mono",ui-monospace,monospace}
 *{box-sizing:border-box;min-width:0}
@@ -23,6 +23,87 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 .pos{--c:var(--pos)}.neu{--c:var(--neu)}.mix{--c:var(--mix)}.neg{--c:var(--neg)}
 .band{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}.wrap{max-width:1320px;margin:0 auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>
+/* ---------- thème « Verre » : l'hologramme sous verre ---------- */
+.gl-only{display:none}
+.tsw{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.skin button{min-height:36px;padding:0 12px;font-size:14px}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.45s;animation-timing-function:cubic-bezier(.16,1,.3,1)}
+:root[data-skin=glass]{--bg:#050b14;--s1:rgba(170,215,245,.07);--s2:rgba(170,215,245,.1);--s3:rgba(170,215,245,.15);--hair:rgba(205,235,255,.1);--hair2:rgba(205,235,255,.2);--cy:#8fe6ff;--pos:#dff6ff;--neu:#7f93a6;--mix:#f3c66d;--neg:#ff7d8c;--shell:#9fe4ff;--mute:#a1b6c6;--dim:#8aa0b2;--glass:blur(22px) saturate(1.35);--sh:0 30px 60px -30px rgba(0,0,0,.7),0 2px 8px rgba(0,0,0,.25)}
+:root[data-skin=glass] body{background:#050b14}
+:root[data-skin=glass] body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(55% 42% at 50% 34%,rgba(80,170,215,.22),transparent 72%),radial-gradient(80% 50% at 50% 100%,rgba(40,110,150,.18),transparent 70%),linear-gradient(180deg,#0c1c2e 0%,#081423 38%,#050b14 75%)}
+:root[data-skin=glass] .gl-only{display:block}
+:root[data-skin=glass] #dtitle,:root[data-skin=glass] #dsum{display:none}
+:root[data-skin=glass] header{background:transparent;padding-bottom:6px}
+:root[data-skin=glass] #verdict{font:300 clamp(34px,5.4vw,64px)/1.03 Saira,sans-serif;letter-spacing:-.025em;max-width:18ch}
+:root[data-skin=glass] #verdict .v2{color:var(--cy)}
+:root[data-skin=glass] #vsub{margin:14px 0 0;color:var(--mute);font-size:16px}
+:root[data-skin=glass] .week,:root[data-skin=glass] .seg,:root[data-skin=glass] .panel,:root[data-skin=glass] .rail,:root[data-skin=glass] .box,:root[data-skin=glass] .verdict,:root[data-skin=glass] .recs,:root[data-skin=glass] .avoid,:root[data-skin=glass] .pm,:root[data-skin=glass] .sys,:root[data-skin=glass] .bc{background:linear-gradient(180deg,rgba(185,225,250,.1),rgba(185,225,250,.04));-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);border:1px solid rgba(215,240,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.09),var(--sh)}
+:root[data-skin=glass] .pm div,:root[data-skin=glass] .sys button{background:transparent}
+:root[data-skin=glass] .pm,:root[data-skin=glass] .sys{gap:0}
+:root[data-skin=glass] .pm div+div,:root[data-skin=glass] .sys button{box-shadow:inset 1px 0 0 var(--hair)}
+:root[data-skin=glass] .sys button:hover,:root[data-skin=glass] .sys button[aria-pressed=true]{background:rgba(185,225,250,.08)}
+:root[data-skin=glass] .panel,:root[data-skin=glass] .box,:root[data-skin=glass] .verdict,:root[data-skin=glass] .recs,:root[data-skin=glass] .bc{border-radius:28px}
+:root[data-skin=glass] nav.tabs{background:rgba(5,11,20,.55);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass)}
+:root[data-skin=glass] .stage{background:transparent;border:0;box-shadow:none;overflow:visible}
+:root[data-skin=glass] .rail{background:linear-gradient(180deg,rgba(185,225,250,.1),rgba(185,225,250,.05))}
+:root[data-skin=glass] .seg button[aria-pressed=true]{background:rgba(220,242,255,.16);box-shadow:inset 0 0 0 1px rgba(220,242,255,.22)}
+:root[data-skin=glass] .big b,:root[data-skin=glass] .cor b,:root[data-skin=glass] .pm b{font-family:Saira,sans-serif;font-weight:200;letter-spacing:-.03em}
+:root[data-skin=glass] .ph h3{font-weight:300;font-size:34px;letter-spacing:-.02em}
+:root[data-skin=glass] .g.pos .bar s,:root[data-skin=glass] .cmp .pos s{background:rgba(230,246,255,.88)}
+:root[data-skin=glass] .tl button[aria-pressed=true]{background:rgba(220,242,255,.1)}
+:root[data-skin=glass] .reco{background:rgba(143,230,255,.08)}
+:root[data-skin=glass] .cal button{background:color-mix(in srgb,var(--c,transparent) 14%,rgba(185,225,250,.05))}
+:root[data-skin=glass] .tick[aria-pressed=true] i{background:var(--cy)}
+:root[data-skin=glass] .btn{background:#e7f6ff;color:#050b14}
+:root[data-skin=glass] .btn.ghost{background:transparent;color:var(--ink)}
+:root[data-skin=glass] #corps{padding-top:8px}
+/* bento */
+#bentoWrap{padding-block:18px 8px}
+.bento{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:640px){.bento{grid-template-columns:repeat(2,minmax(0,1fr))}.bc-r,.bc-w{grid-column:1/-1}}
+@media(min-width:1100px){.bento{grid-template-columns:minmax(0,1.15fr) repeat(3,minmax(0,1fr))}.bc-r{grid-column:1;grid-row:1/span 2}.bc-w{grid-column:2/-1}}
+.bc{padding:20px 22px;display:flex;flex-direction:column;gap:6px;min-height:200px}
+.bc header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:4px}
+.bc h3{font-size:14px;font-weight:600;color:var(--mute)}
+.pill{font-size:12px;font-weight:500;color:var(--ink);padding:4px 10px;border-radius:99px;box-shadow:inset 0 0 0 1px var(--hair2);text-decoration:none;white-space:nowrap}
+a.pill:hover{background:rgba(220,242,255,.1)}
+.bn{display:flex;align-items:baseline;gap:8px}
+.bn b{font:200 clamp(44px,4.6vw,58px)/1 Saira,sans-serif;letter-spacing:-.035em}
+.bn span{color:var(--mute);font-size:14px}
+.cap{margin:0;color:var(--mute);font-size:14px;max-width:46ch}
+.rw{position:relative;width:min(200px,62%);margin:6px auto 10px;aspect-ratio:1}
+.ring{width:100%;height:100%;display:block}
+.ring circle{fill:none;stroke-width:5}.ring .trk{stroke:rgba(220,242,255,.12)}.ring .val{stroke:#e7f6ff;stroke-linecap:round}
+.rv{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.rv b{font:200 clamp(54px,6vw,76px)/1 Saira,sans-serif;letter-spacing:-.04em}
+.rv small{font-size:12px;color:var(--mute);margin-top:4px}
+.bc-r .cap{text-align:center;margin:0 auto 10px}
+.rows{margin:auto 0 0;display:grid;gap:6px}
+.rows div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:11px 14px;border-radius:14px;background:rgba(220,242,255,.05)}
+.rows dt{font-size:14px;color:var(--mute)}
+.rows dd{margin:0;font-size:14px;text-align:end}
+.rows dd b{font:500 15px var(--mono)}
+.rows dd em{font-style:normal;color:var(--mute);font-size:13px}
+.rows div.neg dd em{color:var(--neg)}
+.bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;height:92px;margin-top:auto}
+.bars div{display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.bars i{width:100%;max-width:26px;border-radius:9px;background:rgba(230,246,255,.85)}
+.bars i.z{background:rgba(220,242,255,.14)}
+.bars small{font-size:11px;color:var(--dim)}
+.ln2{width:100%;height:64px;margin-top:auto;overflow:visible}
+.ln2 polyline{fill:none;stroke:#e7f6ff;stroke-width:1.8;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.ln2 circle{fill:#e7f6ff}
+.ln2 .tg{stroke:rgba(220,242,255,.3);stroke-dasharray:3 4;vector-effect:non-scaling-stroke}
+.rh{list-style:none;margin:2px 0 0;padding:0;display:grid;gap:4px}
+@media(min-width:900px){.rh{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px}}
+.rh li{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;align-items:baseline;padding:10px 12px;border-radius:14px}
+.rh time{font:400 13px var(--mono);color:var(--mute)}
+.rh span{font-size:15px;line-height:1.35}
+.rh li.nx{background:rgba(220,242,255,.1);box-shadow:inset 0 0 0 1px rgba(220,242,255,.16)}
+.rh li.nx time{color:var(--cy)}
+@media(max-width:560px){.rh li{grid-template-columns:96px minmax(0,1fr)}.tsw{flex-wrap:nowrap;gap:6px}.tsw .seg button{padding:0 9px}.top .brand{font-size:14px}}
 </style>
 </head>
 <body>
@@ -66,15 +147,17 @@ nav.tabs a:hover{color:var(--ink)}nav.tabs a.on{color:var(--ink);border-color:va
 </style>
 <header class="band">
  <div class="wrap">
-  <div class="top"><div class="brand"><i></i>Wellness Hologram</div><div class="seg lang" role="group" aria-label="Langue" data-en-aria="Language"><button data-lg="fr" aria-pressed="true">FR</button><button data-lg="en" aria-pressed="false">EN</button></div></div>
+  <div class="top"><div class="brand"><i></i>Wellness Hologram</div><div class="tsw"><div class="seg skin" role="group" aria-label="Style" data-en-aria="Style"><button data-skin-btn="holo" aria-pressed="false">Holo</button><button data-skin-btn="glass" aria-pressed="true" data-en="Glass">Verre</button></div><div class="seg lang" role="group" aria-label="Langue" data-en-aria="Language"><button data-lg="fr" aria-pressed="true">FR</button><button data-lg="en" aria-pressed="false">EN</button></div></div></div>
   <div class="hd">
-   <div><h1 id="dtitle">—</h1><p id="dsum">Calcul de la journée…</p></div>
+   <div class="hl"><h1 id="dtitle">—</h1><p id="dsum">Calcul de la journée…</p><h1 id="verdict" class="gl-only"></h1><p id="vsub" class="gl-only"></p></div>
    <div class="week" aria-label="Choisir un jour" data-en-aria="Pick a day"><button id="wp" aria-label="Semaine précédente" data-en-aria="Previous week"><svg class="i"><use href="#i-l"/></svg></button><div class="days" id="days"></div><button id="wn" aria-label="Semaine suivante" data-en-aria="Next week"><svg class="i"><use href="#i-r"/></svg></button></div>
   </div>
   <p class="demo" id="demoNote" data-en="Demo data built on your typical week and your real supplement stack, until Oura and Garmin are connected.">Données de démonstration construites sur ta semaine type et ton stack réel, en attendant la connexion Oura et Garmin.</p>
  </div>
 </header>
 <nav class="tabs band" aria-label="Sections"><div class="wrap"><a href="#corps" class="on" data-en="Body">Corps</a><a href="#plan" data-en="Plan">À favoriser</a><a href="#checklist">Checklist</a><a href="#calendrier" data-en="Calendar and log">Calendrier et journal</a><a href="#progression" data-en="Progress">Progression</a><a href="#reglages" data-en="Connections">Connexions</a></div></nav>
+
+<section id="bentoWrap" class="band gl-only" aria-label="Vue d’ensemble" data-en-aria="Overview"><div class="wrap bento" id="bento"></div></section>
 
 <style>
 #corps{padding-block:20px 8px}
