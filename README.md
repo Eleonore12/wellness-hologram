@@ -1,69 +1,102 @@
 # Wellness Hologram
 
-L’impact quotidien de tes actions santé, visualisé sur un corps hologramme. Sommeil, HRV, séances, café, compléments, sauna, bain froid et sédentarité sont reliés à dix systèmes du corps, avec une fiche scientifique (mécanisme, niveau de preuve, référence) et des recommandations pour aujourd’hui ou demain. Interface en français et en anglais.
+**See what your day did to your body.**
 
-App personnelle : un seul profil, protégé par un code d’accès.
+![Wellness Hologram demo: morning verdict, readiness, the body hologram reacting to a sauna and a coffee, then tomorrow's plan](docs/demo.webp)
 
-## Sources de données
+<sub>15-second demo · [watch it in full quality (MP4)](docs/demo.mp4)</sub>
 
-| Source | Ce qui est lu | Règle |
+---
+
+## Why this exists
+
+My ring knows I slept 6 h 32. My watch knows I ran 30 minutes on a treadmill. My supplement drawer knows I took vitamin D at 8:10. None of them could tell me the one thing I actually wanted to know: **was today good for my body, and what should I do about it tomorrow?**
+
+The numbers were all there, scattered across three apps and a notebook. The meaning was nowhere.
+
+So I built a mirror. Every action of the day (sleep, coffee, training, sauna, a cold plunge, two hours stuck in a chair) is drawn as a line onto a translucent body hologram, landing on the system it touches: heart and vessels, brain, muscles, hormones, immunity, and five more. Bright when it helps, amber when it's mixed, red when it costs you. Tap an action or an organ and you get the mechanism, the strength of the evidence and the study behind it.
+
+Then it does what the dashboards never did: it turns last night and the last seven days into a short, plain-language plan for today or tomorrow.
+
+## A day with it
+
+- **Morning: one sentence.** The app opens on a verdict, not a chart: *"Recovery comes first. Readiness is 73."* Below it are the four numbers that explain it: readiness, 7-day training load, sleep against a 7 h 30 target, and VO2 max.
+- **During the day: the body.** Each logged action draws its lines onto the hologram. A 45-minute sauna lights up the heart and vessels; a late espresso reaches the brain and, through your sleep, everything else. Solid lines are measured by your devices, dashed lines are expected from the literature.
+- **Evening: the plan.** "Plan for tomorrow" weighs your HRV against your 30-day baseline, your sleep debt, your resting heart rate, your temperature and your acute-to-chronic training load. Then it tells you whether to build, maintain or recover, with timed recommendations: last caffeine before 15:12, daylight within an hour of waking, Zone 2 instead of intervals.
+- **Every day: the checklist.** Supplements and coffee are logged in two taps, each with the time you actually took them. A running total checks each nutrient against its safe limit: vitamin D, caffeine, magnesium, B6 and protein per kilo.
+- **Over weeks: progress.** Body systems strengthen as habits hold, and personal correlations appear once there is enough data, for example *"HRV −11 % after coffee past 2 pm, across 21 nights"*.
+
+## Principles
+
+- **Your devices are the source of truth.** Oura leads for everything it measures. Garmin only adds the workouts Oura missed. Anything you log by hand overrides a tag from the same day.
+- **Evidence, graded.** Every claim carries a level (A, B or C) and a reference, plus a link to the matching meta-analyses on PubMed.
+- **Deterministic, private.** The impact engine is plain code. No health data is sent to an AI model. It is a single-user app behind your own access code.
+- **Bilingual.** English and French, one tap apart.
+
+> Not medical advice. The app summarises research for personal reflection, and its references should be checked before you rely on them.
+
+## Data sources
+
+| Source | What is read | Rule |
 |---|---|---|
-| **Oura** (OAuth) | Sommeil (durée, sommeil profond, heure de coucher), HRV, FC de repos, écart de température, fréquence respiratoire, readiness, pas, sédentarité (plus longue période inactive, calculée sur les tranches de 5 min), séances, VO2 max, âge cardiovasculaire, tags (café, alcool, sauna, bain froid) | Source principale : fait foi pour tout ce qu’elle mesure |
-| **Garmin** (clé d’API personnelle) | Activités | N’ajoute que les séances qu’aucune séance Oura ne recouvre le même jour |
-| **Saisies dans l’app** | Checklist des compléments (avec l’heure), cafés, sauna, bain froid, alcool, protéines des repas | Enregistrées côté serveur, prioritaires sur les tags Oura du même jour |
+| **Oura** (OAuth) | Sleep (duration, deep sleep, bedtime), HRV, resting HR, temperature deviation, respiratory rate, readiness, steps, sedentary time (longest inactive stretch, from 5-minute activity classes), workouts, VO2 max, cardiovascular age, tags (coffee, alcohol, sauna, cold) | Primary source: wins for everything it measures |
+| **Garmin** (Personal API key) | Activities | Adds only the workouts that no Oura workout overlaps |
+| **In-app logging** | Supplement checklist (with times), coffees (with times), sauna, cold plunge, alcohol, protein per meal | Stored server-side; overrides Oura tags for the same day |
 
-Une synchro tourne chaque matin (cron Vercel, 05:30 UTC) même si l’app n’est pas ouverte, et à l’ouverture si la dernière date de plus de 2 h. Les 14 derniers jours sont relus à chaque synchro, ce qui rattrape le sommeil qu’Oura ne publie qu’après l’ouverture de son app.
+A sync runs every morning (Vercel cron, 05:30 UTC) even if you never open the app, and again on open if the last one is older than two hours. Each sync re-reads the last 14 days, which catches the sleep Oura only publishes once its own app has been opened.
 
-## Mise en ligne (Vercel)
+## Get it running
 
-1. Sur vercel.com : **Add New > Project**, importer le dépôt `wellness-hologram`.
-2. Dans le projet : **Storage > Marketplace > Upstash > Redis**, relié au projet. Vercel ajoute `KV_REST_API_URL` et `KV_REST_API_TOKEN`.
-3. **Settings > Environment Variables** (voir `.env.example`) :
-   - `APP_PASSWORD` : ton code d’accès ;
-   - `SESSION_SECRET` et `CRON_SECRET` : deux chaînes aléatoires différentes (`openssl rand -hex 32`) ;
+### 1. Deploy (Vercel)
+
+1. On vercel.com: **Add New > Project**, then import this repository.
+2. In the project: **Storage**, then add **Upstash for Redis** and connect it to the project. Vercel adds `KV_REST_API_URL` and `KV_REST_API_TOKEN`.
+3. **Settings > Environments > Production > Environment Variables** (see `.env.example`):
+   - `APP_PASSWORD`: your access code (use a long passphrase; it guards health data);
+   - `SESSION_SECRET` and `CRON_SECRET`: two different random strings (`openssl rand -hex 32`);
    - `PROFILE_WEIGHT_KG`, `PROFILE_BIRTH_YEAR`.
-4. Déployer. Sur l’iPhone, ouvrir l’adresse dans Safari puis **Partager > Sur l’écran d’accueil**.
+4. Redeploy so the variables are picked up. On iPhone, open the address in Safari, then **Share > Add to Home Screen**.
 
-## Connecter Oura
+### 2. Connect Oura
 
-1. Sur https://cloud.ouraring.com/oauth/applications : créer une application (ou réutiliser une existante).
-2. URL de redirection : `https://<ton-adresse-vercel>/api/oura/callback`.
-3. Dans Vercel : `OURA_CLIENT_ID`, `OURA_CLIENT_SECRET`, `OURA_REDIRECT_URI` (la même URL), puis redéployer.
-4. Dans l’app : **Connexions > Connecter**. La première synchro remonte 90 jours.
+1. On developer.ouraring.com, create an application.
+2. Redirect URI: `https://<your-vercel-domain>/api/oura/callback`.
+3. In Vercel, set `OURA_CLIENT_ID`, `OURA_CLIENT_SECRET` and `OURA_REDIRECT_URI` (the same URL), then redeploy.
+4. In the app: **Connections > Connect**. The first sync pulls 90 days.
 
-Un abonnement Oura actif est nécessaire pour l’accès API.
+Two things to know:
+- An active Oura membership is required for API access.
+- **Authorize with the account your ring is on.** Oura authorizes whichever account the browser is signed into, which may be the developer account you created the application with. If your ring lives on another address, sign out of developer.ouraring.com first. The sync log shows the connected account's email, so you can check.
 
-## Connecter Garmin
+### 3. Connect Garmin (optional)
 
-API personnelle Garmin Connect : une clé créée par toi, échangée par le serveur contre un jeton de 24 h (gardé en cache dans Redis). Garmin n'apporte que les séances qu'Oura n'a pas.
+The Garmin Connect Personal API works with a key you create yourself, which the server exchanges for a 24-hour token (cached in Redis).
 
-1. Sur connect.garmin.com (web, pas l'app) : **Paramètres > Clé d'API personnelle > Créer une clé**, accepter les conditions, choisir la durée (30, 90, 180 jours ou 1 an). Copier la clé : Garmin ne l'affiche qu'une fois.
-2. Dans Vercel > Settings > Environment Variables : `GARMIN_API_KEY` (la clé), et si tu veux le rappel d'expiration dans l'app `GARMIN_KEY_EXPIRES` (AAAA-MM-JJ). Puis **Deployments > Redeploy**.
-3. Dans l'app : **Connexions > Tester** (lit 30 jours sans rien écrire), puis **Synchroniser**.
+1. On connect.garmin.com (the website, not the app): **Settings > Personal API Key > Create Key**. Accept the terms and pick a duration (30, 90, 180 days or one year). Copy the key: Garmin shows it only once.
+2. In Vercel, set `GARMIN_API_KEY` and, for an in-app expiry reminder, `GARMIN_KEY_EXPIRES` (YYYY-MM-DD). Then redeploy.
+3. In the app: **Connections > Test** (reads 30 days, writes nothing), then **Sync**.
 
-Messages possibles : 401/403/404 = clé expirée, supprimée ou mal copiée ; 5xx = incident côté Garmin (nouvel essai automatique à la synchro suivante).
-À l'expiration de la clé, en créer une nouvelle et remplacer la variable.
+Error messages: 401/403/404 mean the key has expired, been deleted or been mis-copied. 5xx means the problem is on Garmin's side, and the next sync retries on its own. When the key expires, create a new one and replace the variable.
 
-## Développement
+## Develop
 
 ```bash
 npm install
-cp .env.example .env.local   # au minimum APP_PASSWORD et SESSION_SECRET
-npm run dev                  # http://localhost:3000 ; sans Redis, stockage en mémoire et mode démo
-npm test                     # normalisation Oura et Garmin, fusion, validation des saisies
+cp .env.example .env.local   # at least APP_PASSWORD and SESSION_SECRET
+npm run dev                  # http://localhost:3000; without Redis: in-memory storage and demo mode
+npm test                     # Oura and Garmin normalisation, source merging, token handling, input validation
 ```
 
-## Structure
+## How it's built
 
-- `app/api/` : connexion, OAuth Oura, synchro manuelle (`/api/sync`), synchro du matin (`/api/cron`), état (`/api/state`), saisies (`/api/log`).
-- `lib/sources/` : clients Oura et Garmin, classement des activités, fusion des sources.
-- `lib/manual.ts` : validation des saisies.
-- `public/app/` : l’interface (HTML, `core.js` pour les données, le moteur d’impact et les recommandations, `ui.js` pour l’affichage, la scène 3D et la synchro). Sans serveur joignable, elle tourne en mode démo sur 60 jours simulés.
+- **Next.js 16** (App Router) on Vercel, **Upstash Redis** for storage, a Vercel cron for the morning sync, and a password session cookie.
+- `app/api/`: sign-in, Oura OAuth, manual sync (`/api/sync`), morning sync (`/api/cron`), Garmin test (`/api/garmin/test`), state (`/api/state`), logging (`/api/log`).
+- `lib/sources/`: Oura and Garmin clients, activity classification, source merging.
+- `lib/manual.ts`: validation of logged entries.
+- `public/app/`: the interface, plain JavaScript with Three.js for the hologram. `core.js` holds the data, the impact engine and the plan; `ui.js` holds rendering, the 3D scene and sync. With no server reachable, it runs on 60 simulated days.
 
-Le moteur est déterministe et ne transmet aucune donnée à un modèle d’IA. Les références scientifiques des fiches renvoient à une recherche par titre sur PubMed ; elles sont à vérifier avant de s’y fier.
+## What's next
 
-## Prochaines étapes
-
-- Import de l’export Foodvisor pour les protéines et les fibres.
-- Webhooks Oura pour une mise à jour sans attendre le matin.
-- Recherche bibliographique à la demande quand un motif apparaît dans les données.
+- Import Foodvisor exports for protein and fibre.
+- Oura webhooks, so data arrives without waiting for the morning.
+- On-demand literature search when a pattern shows up in the data.
