@@ -8,6 +8,12 @@
 
 ---
 
+## Status: a personal app, for now
+
+This is the app I use every day, built for one person: me. There is no public instance and no sign-up. My copy runs on my own Vercel account, behind an access code, and reads my own Oura ring and Garmin watch. The engine is tuned to my routine: my supplement stack with real label doses, my training week, and protein targets set from my weight.
+
+The code is public to show how it's built. If the experiment holds up, the next version will be general: accounts, onboarding, and anyone able to connect their own Oura or Garmin.
+
 ## Why this exists
 
 My ring knows I slept 6 h 32. My watch knows I ran 30 minutes on a treadmill. My supplement drawer knows I took vitamin D at 8:10. None of them could tell me the one thing I actually wanted to know: **was today good for my body, and what should I do about it tomorrow?**
@@ -97,6 +103,7 @@ npm test                     # Oura and Garmin normalisation, source merging, to
 
 ## What's next
 
+- Open it up: accounts, onboarding, per-user supplement stacks and training plans, so anyone can connect their own Oura or Garmin.
 - Import Foodvisor exports for protein and fibre.
 - Oura webhooks, so data arrives without waiting for the morning.
 - On-demand literature search when a pattern shows up in the data.
