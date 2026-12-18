@@ -339,6 +339,13 @@ async function fetchState(){
 function useState(S){LIVE=S;
  if(S&&((S.days&&S.days.length)||S.sources.oura||S.sources.garmin)){MODE='live';loadLive(S)}else{MODE='demo';genDemo();applyDemoEdits()}
  if(!DAYS[state.cur])state.cur=TK}
+let gtesting=false;
+async function testGarmin(){if(gtesting)return;gtesting=true;renderSettings();
+ try{const r=await fetch('/api/garmin/test',{method:'POST'});if(r.status===401){location.href='/login';return}
+  const j=await r.json();toast(j.ok?T(`Garmin OK : ${j.activities} activités sur 30 jours, ${j.added} absentes d’Oura`,`Garmin OK: ${j.activities} activities in 30 days, ${j.added} not in Oura`):j.error);
+  const S2=await fetchState();if(S2)useState(S2)}
+ catch(e){toast(T('Test Garmin impossible pour l’instant.','Garmin test failed for now.'))}
+ gtesting=false;renderAll()}
 async function doSync(quiet){if(syncing)return;syncing=true;renderSettings();
  try{const r=await fetch('/api/sync',{method:'POST'});if(r.status===401){location.href='/login';return}
   const j=await r.json();if(j.state){useState(j.state);renderProg();renderAll()}
@@ -351,13 +358,20 @@ function renderSettings(){const S=LIVE,box=$('conn');if(!box)return;
  const row=(name,ok,detail,action)=>`<div class="crow ${ok?'pos':'neu'}"><i class="node"></i><div><b>${name}</b><span>${detail}</span></div>${action||''}</div>`;
  const oura=S.sources.oura?row('Oura',true,T('Connecté · source principale','Connected · main source'),`<a class="btn ghost" href="/api/oura/connect">${T('Reconnecter','Reconnect')}</a>`)
   :row('Oura',false,S.sources.ouraReady?T('Pas encore connecté','Not connected yet'):T('Ajoute les variables OURA_* dans Vercel','Add the OURA_* variables in Vercel'),S.sources.ouraReady?`<a class="btn" href="/api/oura/connect">${T('Connecter','Connect')}</a>`:'');
- const garmin=row('Garmin',S.sources.garmin,S.sources.garmin?T('Clé configurée · ajoute seulement les séances absentes d’Oura','Key set · adds only sessions Oura does not have'):T('Ajoute GARMIN_API_KEY dans Vercel','Add GARMIN_API_KEY in Vercel'));
+ const G=S.garmin||{},gs=G.status,gd=G.keyDaysLeft;let gtxt,gok=S.sources.garmin;
+ if(!S.sources.garmin)gtxt=T('Ajoute GARMIN_API_KEY dans Vercel','Add GARMIN_API_KEY in Vercel');
+ else if(gs&&!gs.ok){gok=false;gtxt=esc(gs.error||T('Erreur','Error'))}
+ else if(gs&&gs.ok){const ty=Object.entries(gs.types||{}).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,n])=>`${k.replace(/_/g,' ')} ${n}`).join(', ');
+  gtxt=T(`Connecté · ${gs.activities} activité${gs.activities>1?'s':''} lue${gs.activities>1?'s':''}, ${gs.added} ajoutée${gs.added>1?'s':''} (absentes d’Oura)`,`Connected · ${gs.activities} activit${gs.activities===1?'y':'ies'} read, ${gs.added} added (not in Oura)`)+(ty?` · ${esc(ty)}`:'')}
+ else gtxt=T('Clé configurée · lance un test','Key set · run a test');
+ if(S.sources.garmin&&gd!=null)gtxt+=gd<=0?' · '+T('clé expirée : crée-en une nouvelle','key expired: create a new one'):gd<=10?' · '+T(`clé expire dans ${gd} j`,`key expires in ${gd} d`):'';
+ const garmin=row('Garmin',gok&&!(gd!=null&&gd<=0),gtxt,S.sources.garmin?`<button class="btn ghost" id="gTest" ${gtesting?'disabled':''}>${gtesting?T('Test…','Testing…'):T('Tester','Test')}</button>`:'');
  const last=S.lastSync?new Date(S.lastSync).toLocaleString(LG==='en'?'en-GB':'fr-FR',{dateStyle:'medium',timeStyle:'short'}):T('jamais','never');
  box.innerHTML=oura+garmin+`<div class="sync"><span>${T('Dernière synchro','Last sync')} : <b>${esc(last)}</b>${MODE==='demo'?' · '+T('mode démo','demo mode'):''}${S.persistent?'':' · '+T('stockage non configuré, rien n’est conservé','storage not configured, nothing is kept')}</span><button class="btn" id="syncBtn" ${syncing?'disabled':''}>${syncing?T('Synchro…','Syncing…'):T('Synchroniser','Sync now')}</button></div>`
   +(S.syncLog&&S.syncLog.length?`<details><summary>${T('Journal de synchro','Sync log')}</summary><ul class="slog">${S.syncLog.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></details>`:'')
   +`<form method="post" action="/api/logout"><button class="btn ghost" type="submit">${T('Se déconnecter','Sign out')}</button></form>`}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
- if(b.id==='syncBtn')doSync(false);else if(b.dataset.mp)manualEdit(b.dataset.mp,true);else if(b.dataset.mm)manualEdit(b.dataset.mm,false)});
+ if(b.id==='syncBtn')doSync(false);else if(b.id==='gTest')testGarmin();else if(b.dataset.mp)manualEdit(b.dataset.mp,true);else if(b.dataset.mm)manualEdit(b.dataset.mm,false)});
 
 /* ---------- démarrage ---------- */
 async function boot(){

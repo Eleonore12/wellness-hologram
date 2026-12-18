@@ -38,6 +38,8 @@ const K = {
   manual: 'holo:manual',
   lastSync: 'holo:lastSync',
   syncLog: 'holo:syncLog',
+  garminToken: 'holo:garmin:token',
+  garminStatus: 'holo:garmin:status',
 };
 
 export const getOuraTokens = () => store().get<OuraTokens>(K.oura);
@@ -55,3 +57,9 @@ export const getLastSync = () => store().get<string>(K.lastSync);
 export const setLastSync = (iso: string) => store().set(K.lastSync, iso);
 export const getSyncLog = async () => (await store().get<string[]>(K.syncLog)) ?? [];
 export const setSyncLog = (l: string[]) => store().set(K.syncLog, l.slice(-20));
+
+export interface GarminStatus { ok: boolean; at: string; activities?: number; added?: number; error?: string; types?: Record<string, number> }
+export const getGarminToken = () => store().get<{ token: string; exp: number }>(K.garminToken);
+export const setGarminToken = (t: { token: string; exp: number } | null) => store().set(K.garminToken, t);
+export const getGarminStatus = () => store().get<GarminStatus>(K.garminStatus);
+export const setGarminStatus = (s: GarminStatus) => store().set(K.garminStatus, s);

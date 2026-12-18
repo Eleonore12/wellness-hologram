@@ -2,8 +2,9 @@ import type { DailyRecord, Workout } from '../types';
 import { workoutKind } from './kinds';
 
 /**
- * API personnelle Garmin Connect : la clé est échangée contre un jeton de 24 h, puis on lit
- * la liste des activités. Les filtres de date doivent être en camelCase (startDate, endDate).
+ * API personnelle Garmin Connect (ouverte le 21 oct. 2026) : la clé créée dans Garmin Connect
+ * s'échange contre un jeton de 24 h, sans jeton de rafraîchissement. On garde le jeton en cache
+ * pour n'appeler le service de jetons qu'une fois par jour, puis on lit la liste des activités.
  */
 const BASE = 'https://personal.connectapi.garmin.com';
 const TOKEN_PATH = '/personalapitoken-service/personal-api/personal-api-key/token';
@@ -11,17 +12,70 @@ const ACTIVITIES_PATH = '/activitylist-service/activities/search/activities';
 
 export const garminConfigured = () => Boolean(process.env.GARMIN_API_KEY);
 
-export async function garminToken(apiKey: string): Promise<string> {
-  const res = await fetch(BASE + TOKEN_PATH, { method: 'POST', headers: { Authorization: `ApiKey ${apiKey}` } });
-  if (!res.ok) throw new Error(`Garmin a refusé la clé (${res.status}). Vérifie qu'elle n'a pas expiré.`);
-  const text = await res.text();
+export interface GarminToken { token: string; exp: number }
+
+export class GarminError extends Error {
+  constructor(message: string, readonly status?: number) { super(message); }
+}
+
+/** Message clair selon le code renvoyé par Garmin. */
+export function garminMessage(step: 'jeton' | 'activités', status: number): string {
+  if (status === 401 || status === 403)
+    return step === 'jeton'
+      ? `Garmin refuse la clé (${status}) : elle a expiré, a été supprimée ou est mal copiée. Crée-en une nouvelle et remplace GARMIN_API_KEY.`
+      : `Garmin refuse le jeton (${status}).`;
+  if (status === 404) return step === 'jeton'
+    ? 'Garmin ne reconnaît pas la clé (404) : vérifie qu’elle est active dans Garmin Connect et copiée sans espace.'
+    : 'Service d’activités Garmin introuvable (404).';
+  if (status === 429) return 'Garmin limite les appels (429) : nouvel essai à la prochaine synchro.';
+  if (status >= 500) return `Le service Garmin est en erreur (${status}). Ce n’est pas ta clé : nouvel essai à la prochaine synchro.`;
+  return `Garmin ${step} : erreur ${status}.`;
+}
+
+/** Date d'expiration lue dans le JWT, sinon 23 h. */
+export function tokenExpiry(token: string, now = Date.now()): number {
   try {
-    const j = JSON.parse(text);
-    const t = j.access_token ?? j.accessToken ?? j.token;
-    if (t) return String(t);
-  } catch { /* réponse brute */ }
-  if (text && !text.trim().startsWith('{')) return text.trim();
-  throw new Error('Réponse de jeton Garmin inattendue.');
+    const p = JSON.parse(Buffer.from(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString());
+    if (typeof p.exp === 'number') return p.exp * 1000;
+  } catch { /* jeton opaque */ }
+  return now + 23 * 3600_000;
+}
+
+/** La réponse est un JWT brut ou un objet JSON selon les versions. */
+export function parseTokenResponse(text: string): string {
+  const t = text.trim();
+  if (t.startsWith('{')) {
+    const j = JSON.parse(t);
+    const v = j.access_token ?? j.accessToken ?? j.token;
+    if (v) return String(v);
+    throw new GarminError('Réponse de jeton Garmin inattendue.');
+  }
+  if (t.startsWith('"')) return JSON.parse(t);
+  if (t) return t;
+  throw new GarminError('Réponse de jeton Garmin vide.');
+}
+
+const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+
+export async function requestGarminToken(apiKey: string): Promise<GarminToken> {
+  let last: GarminError | null = null;
+  for (const wait of [0, 1500, 4000]) {
+    if (wait) await sleep(wait);
+    let res: Response;
+    try {
+      res = await fetch(BASE + TOKEN_PATH, { method: 'POST', headers: { Authorization: `ApiKey ${apiKey.trim()}`, Accept: '*/*' }, cache: 'no-store' });
+    } catch {
+      last = new GarminError('Garmin injoignable (réseau).');
+      continue;
+    }
+    if (res.ok) {
+      const token = parseTokenResponse(await res.text());
+      return { token, exp: tokenExpiry(token) };
+    }
+    last = new GarminError(garminMessage('jeton', res.status), res.status);
+    if (res.status < 500 && res.status !== 429) break; // inutile de réessayer une clé refusée
+  }
+  throw last!;
 }
 
 export async function fetchGarminActivities(token: string, startDate: string, endDate: string): Promise<any[]> {
@@ -32,8 +86,8 @@ export async function fetchGarminActivities(token: string, startDate: string, en
     u.searchParams.set('limit', '100');
     u.searchParams.set('startDate', startDate);
     u.searchParams.set('endDate', endDate);
-    const res = await fetch(u, { headers: { Authorization: `Bearer ${token}` } });
-    if (!res.ok) throw new Error(`Garmin activités : erreur ${res.status}.`);
+    const res = await fetch(u, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' }, cache: 'no-store' });
+    if (!res.ok) throw new GarminError(garminMessage('activités', res.status), res.status);
     const j = await res.json();
     const page: any[] = Array.isArray(j) ? j : (j.activities ?? j.activityList ?? []);
     out.push(...page);
@@ -69,4 +123,11 @@ export function normalizeGarmin(activities: any[]): DailyRecord[] {
     days.get(r.day)!.workouts.push(r.w);
   }
   return [...days.values()];
+}
+
+/** Jours restants avant l'expiration de la clé (GARMIN_KEY_EXPIRES=AAAA-MM-JJ, facultatif). */
+export function keyDaysLeft(now = Date.now()): number | null {
+  const v = process.env.GARMIN_KEY_EXPIRES;
+  if (!v || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return null;
+  return Math.ceil((Date.parse(v + 'T23:59:59Z') - now) / 86400_000);
 }

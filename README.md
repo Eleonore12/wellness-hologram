@@ -35,10 +35,14 @@ Un abonnement Oura actif est nécessaire pour l’accès API.
 
 ## Connecter Garmin
 
-1. Sur https://connect.garmin.com/app/settings/personalApiToken : générer une clé (Garmin ne l’affiche qu’une fois ; durée de 30 jours à 1 an).
-2. Dans Vercel : `GARMIN_API_KEY`, puis redéployer.
+API personnelle Garmin Connect : une clé créée par toi, échangée par le serveur contre un jeton de 24 h (gardé en cache dans Redis). Garmin n'apporte que les séances qu'Oura n'a pas.
 
-À l’expiration de la clé, en générer une nouvelle et remplacer la variable.
+1. Sur connect.garmin.com (web, pas l'app) : **Paramètres > Clé d'API personnelle > Créer une clé**, accepter les conditions, choisir la durée (30, 90, 180 jours ou 1 an). Copier la clé : Garmin ne l'affiche qu'une fois.
+2. Dans Vercel > Settings > Environment Variables : `GARMIN_API_KEY` (la clé), et si tu veux le rappel d'expiration dans l'app `GARMIN_KEY_EXPIRES` (AAAA-MM-JJ). Puis **Deployments > Redeploy**.
+3. Dans l'app : **Connexions > Tester** (lit 30 jours sans rien écrire), puis **Synchroniser**.
+
+Messages possibles : 401/403/404 = clé expirée, supprimée ou mal copiée ; 5xx = incident côté Garmin (nouvel essai automatique à la synchro suivante).
+À l'expiration de la clé, en créer une nouvelle et remplacer la variable.
 
 ## Développement
 
