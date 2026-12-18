@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-skin="glass">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -28,8 +28,6 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 /* ---------- thème « Verre » : l'hologramme sous verre ---------- */
 .gl-only{display:none}
 .tsw{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
-.skin button{min-height:36px;padding:0 12px;font-size:14px}
-::view-transition-old(root),::view-transition-new(root){animation-duration:.45s;animation-timing-function:cubic-bezier(.16,1,.3,1)}
 :root[data-skin=glass]{--bg:#050b14;--s1:rgba(170,215,245,.07);--s2:rgba(170,215,245,.1);--s3:rgba(170,215,245,.15);--hair:rgba(205,235,255,.1);--hair2:rgba(205,235,255,.2);--cy:#8fe6ff;--pos:#dff6ff;--neu:#7f93a6;--mix:#f3c66d;--neg:#ff7d8c;--shell:#9fe4ff;--mute:#a1b6c6;--dim:#8aa0b2;--glass:blur(22px) saturate(1.35);--sh:0 30px 60px -30px rgba(0,0,0,.7),0 2px 8px rgba(0,0,0,.25)}
 :root[data-skin=glass] body{background:#050b14}
 :root[data-skin=glass] body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(55% 42% at 50% 34%,rgba(80,170,215,.22),transparent 72%),radial-gradient(80% 50% at 50% 100%,rgba(40,110,150,.18),transparent 70%),linear-gradient(180deg,#0c1c2e 0%,#081423 38%,#050b14 75%)}
@@ -51,6 +49,13 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 :root[data-skin=glass] .seg button[aria-pressed=true]{background:rgba(220,242,255,.16);box-shadow:inset 0 0 0 1px rgba(220,242,255,.22)}
 :root[data-skin=glass] .big b,:root[data-skin=glass] .cor b,:root[data-skin=glass] .pm b{font-family:Saira,sans-serif;font-weight:200;letter-spacing:-.03em}
 :root[data-skin=glass] .ph h3{font-weight:300;font-size:34px;letter-spacing:-.02em}
+:root[data-skin=glass] .rail h2{font-size:20px;font-weight:500;color:var(--ink);align-items:baseline}
+:root[data-skin=glass] h3{font-size:25px;font-weight:400;letter-spacing:-.015em}
+:root[data-skin=glass] .mh h3{font-size:25px}
+:root[data-skin=glass] .avoid h3{font-size:20px;font-weight:500}
+:root[data-skin=glass] .verdict h3{font-size:25px}
+:root[data-skin=glass] .grp h3{font-size:15px;font-weight:600;letter-spacing:0}
+:root[data-skin=glass] .bc h3{font-size:14px;font-weight:600;letter-spacing:0;margin:0}
 :root[data-skin=glass] .g.pos .bar s,:root[data-skin=glass] .cmp .pos s{background:rgba(230,246,255,.88)}
 :root[data-skin=glass] .tl button[aria-pressed=true]{background:rgba(220,242,255,.1)}
 :root[data-skin=glass] .reco{background:rgba(143,230,255,.08)}
@@ -147,7 +152,7 @@ nav.tabs a:hover{color:var(--ink)}nav.tabs a.on{color:var(--ink);border-color:va
 </style>
 <header class="band">
  <div class="wrap">
-  <div class="top"><div class="brand"><i></i>Wellness Hologram</div><div class="tsw"><div class="seg skin" role="group" aria-label="Style" data-en-aria="Style"><button data-skin-btn="holo" aria-pressed="false">Holo</button><button data-skin-btn="glass" aria-pressed="true" data-en="Glass">Verre</button></div><div class="seg lang" role="group" aria-label="Langue" data-en-aria="Language"><button data-lg="fr" aria-pressed="true">FR</button><button data-lg="en" aria-pressed="false">EN</button></div></div></div>
+  <div class="top"><div class="brand"><i></i>Wellness Hologram</div><div class="tsw"><div class="seg lang" role="group" aria-label="Langue" data-en-aria="Language"><button data-lg="fr" aria-pressed="true">FR</button><button data-lg="en" aria-pressed="false">EN</button></div></div></div>
   <div class="hd">
    <div class="hl"><h1 id="dtitle">—</h1><p id="dsum">Calcul de la journée…</p><h1 id="verdict" class="gl-only"></h1><p id="vsub" class="gl-only"></p></div>
    <div class="week" aria-label="Choisir un jour" data-en-aria="Pick a day"><button id="wp" aria-label="Semaine précédente" data-en-aria="Previous week"><svg class="i"><use href="#i-l"/></svg></button><div class="days" id="days"></div><button id="wn" aria-label="Semaine suivante" data-en-aria="Next week"><svg class="i"><use href="#i-r"/></svg></button></div>

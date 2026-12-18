@@ -32,7 +32,6 @@ const P={
 const PN=id=>P[id].n[LG==='en'?1:0],PD=id=>P[id].d[LG==='en'?1:0];
 const CAF=90;let WEIGHT=54,PT=[1.2*WEIGHT,1.6*WEIGHT],BIRTH=1995;
 const COL={pos:'#3df2c0',neu:'#7690a6',mix:'#ffc35c',neg:'#ff5f78'};
-let SKIN='glass';try{const s=localStorage.getItem('holo-skin');if(s==='holo'||s==='glass')SKIN=s}catch(e){}
 function setData(){const k=LG==='en'?1:0;
  SYSB.forEach((s,i)=>{SYS[i].n=s[1][k];SYS[i].sub=s[2][k];SYS[i].sig=s[3]?s[3][k]:null});
  SN=Object.fromEntries(SYS.map(s=>[s.id,s.n]));
@@ -253,7 +252,7 @@ const deep=q=>`https://pubmed.ncbi.nlm.nih.gov/?term=${encodeURIComponent(q)}&fi
 
 /* ---------- moteur « à favoriser » ---------- */
 const PLANW={1:{l:['Salle : bas du corps et fessiers','Gym: lower body and glutes'],k:'force'},2:{l:['Course qualité : fractionné','Quality run: intervals'],k:'vo2'},3:{l:['HIIT maison : gainage et abdos','Home HIIT: core and abs'],k:'vo2'},4:{l:['Salle : haut du corps et abdos','Gym: upper body and abs'],k:'force'},5:{l:['Repos ou mobilité 20 min','Rest or 20 min mobility'],k:'repos'},6:{l:['Course facile ou allure cible','Easy run or target pace'],k:'endu'},0:{l:['HIIT léger ou repos','Light HIIT or rest'],k:'leger'}};
-const LOADF={muscu:6,hiit:8,course:7};
+const LOADF={muscu:6,hiit:8,course:7,cardio:6,other:4};
 function ctxWindow(endKey,n){const o=[];for(let i=0;i<n;i++){const d=DAYS[key(addD(fromKey(endKey),-i))];if(d)o.push(d)}return o}
 function signals(mode){
  const cur=state.cur,today=DAYS[cur];
@@ -261,7 +260,7 @@ function signals(mode){
  const nights=ctxWindow(sleepEnd,7).filter(d=>d.sleep),n3=nights.filter(d=>d.sleep.hrv!=null).slice(0,3),n30=ctxWindow(sleepEnd,30).filter(d=>d.sleep&&d.sleep.hrv!=null);
  const avg=(a,f)=>a.length?a.reduce((s,x)=>s+f(x),0)/a.length:0;
  const base=avg(n30,d=>d.sleep.hrv),rbase=avg(n30.filter(d=>d.sleep.rhr!=null),d=>d.sleep.rhr),hasHrv=n3.length>0&&base>0;
- const au=d=>d.sessions.reduce((s,x)=>s+x.min*LOADF[x.type],0);
+ const au=d=>d.sessions.reduce((s,x)=>s+x.min*(LOADF[x.type]||4),0);
  const w7=ctxWindow(actEnd,7),w28=ctxWindow(actEnd,28);
  const acute=w7.reduce((s,d)=>s+au(d),0),chronic=w28.reduce((s,d)=>s+au(d),0)/4;
  const lastOf=t=>{for(let i=0;i<14;i++){const d=DAYS[key(addD(fromKey(actEnd),-i))];if(d&&d.sessions.some(s=>s.type===t))return i}return 99};

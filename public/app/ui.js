@@ -274,16 +274,11 @@ function drawLines(tmp){
 /* ---------- thème « Verre » : verdict, bento, couleurs ---------- */
 function refreshCol(){const cs=getComputedStyle(document.body);for(const k of['pos','neu','mix','neg']){const v=cs.getPropertyValue('--'+k).trim();if(v)COL[k]=v}
  if(typeof shellMat!=='undefined'&&shellMat){const v=cs.getPropertyValue('--shell').trim();if(v)shellMat.uniforms.uC.value.set(v)}}
-function applySkin(){document.documentElement.dataset.skin=SKIN;
- document.querySelectorAll('[data-skin-btn]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.skinBtn===SKIN));
- refreshCol()}
-function setSkin(s){if(s===SKIN)return;const go=()=>{SKIN=s;try{localStorage.setItem('holo-skin',s)}catch(e){}applySkin();renderAll();if(typeof R!=='undefined'&&R)window.dispatchEvent(new Event('resize'))};
- if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(go);else go()}
 const ring=(v,max)=>{const r=52,c=2*Math.PI*r,p=v==null?0:Math.max(0,Math.min(1,v/max));return `<svg viewBox="0 0 120 120" class="ring" aria-hidden="true"><circle cx="60" cy="60" r="${r}" class="trk"/>${v==null?'':`<circle cx="60" cy="60" r="${r}" class="val" stroke-dasharray="${c*p} ${c}" transform="rotate(-90 60 60)"/>`}</svg>`};
 function lineSvg(vals,lo,hi,target){const W=240,H=64,n=vals.length,X=i=>4+i/(Math.max(1,n-1))*(W-8),Y=v=>H-4-(v-lo)/(hi-lo||1)*(H-8),pts=vals.map((v,i)=>v==null?null:[X(i),Y(v)]).filter(Boolean);
  if(!pts.length)return'';const last=pts[pts.length-1];
  return `<svg viewBox="0 0 ${W} ${H}" class="ln2" preserveAspectRatio="none" aria-hidden="true">${target!=null?`<line x1="0" x2="${W}" y1="${Y(target)}" y2="${Y(target)}" class="tg"/>`:''}<polyline points="${pts.map(p=>p.join(',')).join(' ')}"/><circle cx="${last[0]}" cy="${last[1]}" r="3.5"/></svg>`}
-function renderVerdict(){if(SKIN!=='glass')return;
+function renderVerdict(){
  const p=plan('today'),S=p.S,d=DAYS[state.cur],pc=P_();
  const head={build:T('Prête pour une charge élevée.','Ready for a hard day.'),keep:T('Journée de maintien.','A maintenance day.'),rest:T('Priorité à la récupération.','Recovery comes first.')}[p.V[0]==='pos'?'build':p.V[0]==='neg'?'rest':'keep'];
  const second=d.readiness!=null?T(`Readiness ${d.readiness}.`,`Readiness is ${d.readiness}.`):S.hasHrv?`HRV ${fr(S.hrv3)} ms.`:'';
@@ -294,13 +289,13 @@ function renderVerdict(){if(SKIN!=='glass')return;
  bits.push(T(`charge ${S.acwr>1.3?'en hausse':S.acwr<.8?'en baisse':'stable'}`,`load ${S.acwr>1.3?'rising':S.acwr<.8?'falling':'steady'}`));
  const dd=fromKey(state.cur);bits.push(LG==='en'?`${WD[dd.getDay()]} ${dd.getDate()} ${MO[dd.getMonth()]}`:`${WD[dd.getDay()]} ${dd.getDate()} ${MO[dd.getMonth()]}`);
  $('vsub').textContent=bits.join(' · ')}
-function renderBento(){if(SKIN!=='glass')return;
+function renderBento(){
  const d=DAYS[state.cur],S=plan('today').S,pc=P_(),k=state.cur;
  // readiness
  const rs=d.readiness,rows=[[T('HRV','HRV'),S.hasHrv?`${fr(S.hrv3)} ms`:'—',S.hasHrv?`${S.hrvD>=0?'+':''}${fr(S.hrvD)}${pc}`:'',S.hrvD<-5?'neg':''],[T('FC de repos','Resting HR'),d.sleep&&d.sleep.rhr!=null?`${d.sleep.rhr} bpm`:'—',S.rhrD?`${S.rhrD>=0?'+':''}${fr(S.rhrD,1)}`:'',S.rhrD>3?'neg':''],[T('Sommeil','Sleep'),d.sleep?hdur(d.sleep.dur):'—',S.debt>1?T(`dette ${hdur(S.debt)}`,`debt ${hdur(S.debt)}`):'',S.debt>4?'neg':''],[T('Température','Temperature'),d.sleep?`${d.sleep.temp>=0?'+':''}${fr(d.sleep.temp,2)} °C`:'—','',d.sleep&&Math.abs(d.sleep.temp)>.4?'neg':'']];
  const rdy=`<article class="bc bc-r"><header><h3>Readiness</h3><span class="pill">${rs==null?T('en attente','pending'):rs>=85?T('Optimale','Optimal'):rs>=70?T('Bonne','Good'):rs>=60?T('Correcte','Fair'):T('Basse','Low')}</span></header><div class="rw">${ring(rs,100)}<div class="rv"><b>${rs??'—'}</b><small>${T('sur 100','of 100')}</small></div></div><p class="cap">${T('Score Oura du matin : sommeil, HRV, FC de repos et température comparés à ta base.','Oura’s morning score: sleep, HRV, resting HR and temperature against your baseline.')}</p><dl class="rows">${rows.map(r=>`<div class="${r[3]}"><dt>${r[0]}</dt><dd><b>${r[1]}</b>${r[2]?` <em>${r[2]}</em>`:''}</dd></div>`).join('')}</dl></article>`;
  // charge 7 j
- const days7=[...Array(7)].map((_,i)=>DAYS[key(addD(fromKey(k),i-6))]),au=x=>x?x.sessions.reduce((s,y)=>s+y.min*LOADF[y.type==='cardio'?'course':y.type]||0,0):0,aus=days7.map(au),mxa=Math.max(1,...aus),mins7=days7.reduce((s,x)=>s+(x?x.sessions.reduce((a,y)=>a+y.min,0):0),0);
+ const days7=[...Array(7)].map((_,i)=>DAYS[key(addD(fromKey(k),i-6))]),au=x=>x?x.sessions.reduce((s,y)=>s+y.min*(LOADF[y.type]||4),0):0,aus=days7.map(au),mxa=Math.max(1,...aus),mins7=days7.reduce((s,x)=>s+(x?x.sessions.reduce((a,y)=>a+y.min,0):0),0);
  const load=`<article class="bc"><header><h3>${T('Charge 7 jours','7-day load')}</h3><span class="pill">${S.acwr>1.3?T('En hausse','Rising'):S.acwr<.8?T('En baisse','Falling'):T('Stable','Steady')}</span></header><div class="bn"><b>${fr(mins7/60,1)}</b><span>h</span></div><p class="cap">${T(`ratio aigu/chronique ${fr(S.acwr,2)}`,`acute/chronic ratio ${fr(S.acwr,2)}`)}</p><div class="bars">${days7.map((x,i)=>`<div><i style="height:${Math.max(4,aus[i]/mxa*100)}%" class="${aus[i]?'':'z'}"></i><small>${x?WD[fromKey(x.date).getDay()].slice(0,1).toUpperCase():''}</small></div>`).join('')}</div></article>`;
  // sommeil 7 nuits
  const sl=days7.map(x=>x&&x.sleep?x.sleep.dur:null),sv=sl.filter(x=>x!=null),avg=sv.length?sv.reduce((a,b)=>a+b,0)/sv.length:null;
@@ -313,7 +308,6 @@ function renderBento(){if(SKIN!=='glass')return;
  let nextI=R.findIndex(r=>{const t=/(\d\d):(\d\d)/.exec(r.slot);return t&&(+t[1])*60+(+t[2])>=nm});
  const rhythm=`<article class="bc bc-w"><header><h3>${planMode==='today'?T('Rythme du jour','Today’s rhythm'):T('Rythme de demain','Tomorrow’s rhythm')}</h3><a class="pill" href="#plan">${T('Détails','Details')}</a></header><ol class="rh">${R.slice(0,6).map((r,i)=>`<li class="${i===nextI&&planMode==='today'&&state.cur===TK?'nx':''}"><time>${esc(r.slot)}</time><span>${esc(r.t)}</span></li>`).join('')}</ol></article>`;
  $('bento').innerHTML=rdy+load+sleep+vo2+rhythm}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-skin-btn]');if(b)setSkin(b.dataset.skinBtn)});
 
 /* ---------- saisies du jour ---------- */
 function manualGroup(d){
@@ -367,7 +361,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 
 /* ---------- démarrage ---------- */
 async function boot(){
- applySkin();applyStatic();
+ applyStatic();
  const S=await fetchState();if(S===undefined)return;
  useState(S);
  renderProg();
