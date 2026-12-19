@@ -2,11 +2,28 @@ import type { DailyRecord, Workout } from '../types';
 
 const toMin = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
 
-/** Deux séances se recouvrent si leurs intervalles se chevauchent ou démarrent à moins de 20 min d'écart. */
+/**
+ * Deux séances sont la même si elles démarrent à moins de 5 min d'écart, ou si elles se chevauchent
+ * sur au moins la moitié de la plus courte. Deux séances enchaînées (un run de 10 min puis un HIIT)
+ * restent donc distinctes, même si elles démarrent à quelques minutes l'une de l'autre.
+ */
 export const overlaps = (a: Workout, b: Workout) => {
   const as = toMin(a.time), bs = toMin(b.time);
-  return Math.abs(as - bs) < 20 || (as < bs + b.minutes && bs < as + a.minutes);
+  if (Math.abs(as - bs) < 5) return true;
+  const shared = Math.min(as + a.minutes, bs + b.minutes) - Math.max(as, bs);
+  return shared > 0 && shared >= 0.5 * Math.max(1, Math.min(a.minutes, b.minutes));
 };
+
+/** Séances Garmin écartées parce qu'Oura les a déjà, pour le journal de synchro. */
+export function droppedGarmin(oura: DailyRecord[], garmin: DailyRecord[]): string[] {
+  const byDay = new Map(oura.map((d) => [d.day, d]));
+  const out: string[] = [];
+  for (const g of garmin) for (const w of g.workouts) {
+    const twin = byDay.get(g.day)?.workouts.find((o) => o.source === 'oura' && overlaps(o, w));
+    if (twin) out.push(`${g.day} ${w.label} ${w.time} (${w.minutes} min) = Oura ${twin.label} ${twin.time}`);
+  }
+  return out;
+}
 
 /**
  * Fusionne Oura et Garmin. Oura fait foi pour tout ce qu'elle mesure, séances comprises ;

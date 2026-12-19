@@ -1,6 +1,6 @@
 import { garminKept, pullGarmin, typeCounts } from './garmin';
 import { garminConfigured, keyDaysLeft } from './sources/garmin';
-import { mergeSources, upsertDays } from './sources/merge';
+import { droppedGarmin, mergeSources, upsertDays } from './sources/merge';
 import { fetchOura, freshTokens, normalizeOura, ouraConfigured } from './sources/oura';
 import * as store from './store';
 import type { DailyRecord } from './types';
@@ -47,7 +47,9 @@ export async function sync(): Promise<{ ok: boolean; log: string[]; days: number
   const merged = mergeSources(oura, garmin);
   if (garminConfigured() && !garminErr) {
     const added = garminKept(merged);
-    log.push(`Garmin : ${garminActs} activités, ${added} ajoutées (absentes d’Oura)`);
+    const dup = droppedGarmin(oura, garmin);
+    const recent = garmin.flatMap((d) => d.workouts.map((w) => `${d.day} ${w.label} ${w.time}`)).slice(-3);
+    log.push(`Garmin : ${garminActs} activités, ${added} ajoutées (absentes d’Oura)${recent.length ? ` · dernières : ${recent.join(', ')}` : ''}${dup.length ? ` · déjà dans Oura : ${dup.slice(-3).join(' ; ')}` : ''}`);
     await store.setGarminStatus({ ok: true, at: stamp, activities: garminActs, added, types: typeCounts(garmin) });
   } else if (garminErr) await store.setGarminStatus({ ok: false, at: stamp, error: garminErr });
   const all = upsertDays(existing, merged);

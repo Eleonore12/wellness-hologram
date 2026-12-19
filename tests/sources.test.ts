@@ -91,3 +91,22 @@ describe('manual entries', () => {
     expect(applyPatch('17/12', {}, {}).ok).toBe(false);
   });
 });
+
+describe('back-to-back sessions', () => {
+  it('keeps a 10-minute Garmin run followed by an Oura HIIT', async () => {
+    const { mergeSources, overlaps, droppedGarmin } = await import('../lib/sources/merge');
+    const run = { source: 'garmin' as const, kind: 'course' as const, label: 'treadmill_running', time: '15:02', minutes: 10 };
+    const hiit = { source: 'oura' as const, kind: 'hiit' as const, label: 'hiit', time: '15:14', minutes: 25 };
+    const sauna = { source: 'oura' as const, kind: 'other' as const, label: 'sauna', time: '16:00', minutes: 45 };
+    expect(overlaps(hiit, run)).toBe(false);
+    const day = mergeSources([{ day: '2026-12-19', workouts: [hiit, sauna], tags: [] }], [{ day: '2026-12-19', workouts: [run], tags: [] }]);
+    expect(day[0].workouts.map((w) => w.label)).toEqual(['treadmill_running', 'hiit', 'sauna']);
+    expect(droppedGarmin([{ day: '2026-12-19', workouts: [hiit], tags: [] }], [{ day: '2026-12-19', workouts: [run], tags: [] }])).toEqual([]);
+  });
+  it('still drops the same session seen by both', async () => {
+    const { overlaps } = await import('../lib/sources/merge');
+    const g = { source: 'garmin' as const, kind: 'course' as const, label: 'running', time: '07:00', minutes: 40 };
+    expect(overlaps({ ...g, source: 'oura', label: 'running', time: '07:03', minutes: 38 }, g)).toBe(true);
+    expect(overlaps({ ...g, source: 'oura', label: 'running', time: '07:12', minutes: 30 }, g)).toBe(true);
+  });
+});
