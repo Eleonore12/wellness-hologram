@@ -33,6 +33,7 @@ const PN=id=>P[id].n[LG==='en'?1:0],PD=id=>P[id].d[LG==='en'?1:0];
 const CAF=90;let WEIGHT=54,PT=[1.2*WEIGHT,1.6*WEIGHT],BIRTH=1995;
 /* Objectifs du jour réglés dans Foodvisor (surchargés par le serveur) */
 let FT={kcal:1800,prot:100,carbs:205,fat:61,fib:27};
+let HRMAX=186; // FC max : réglée, observée en séance ou estimée selon l'âge (208 − 0,7 × âge)
 const COL={pos:'#3df2c0',neu:'#7690a6',mix:'#ffc35c',neg:'#ff5f78'};
 function setData(){const k=LG==='en'?1:0;
  SYSB.forEach((s,i)=>{SYS[i].n=s[1][k];SYS[i].sub=s[2][k];SYS[i].sig=s[3]?s[3][k]:null});
@@ -63,13 +64,16 @@ const P_=()=>LG==='en'?'%':' %';
 const TODAY=new Date();TODAY.setHours(0,0,0,0);
 const TK=key(TODAY);
 const DAYS={};let MODE='demo',LIVE=null;
+/* Cardio simulé pour la démo : FC moyenne, max et minutes par zone selon le type de séance */
+function demoHr(s,r){const p={muscu:[.62,.82,[.25,.35,.25,.12,.03]],hiit:[.8,.96,[.1,.15,.2,.33,.22]],course:[.8,.92,[.05,.15,.45,.3,.05]],cardio:[.7,.85,[.1,.4,.4,.1,0]]}[s.type];if(!p)return{};
+ const j=.95+r()*.1;return{avgHr:Math.round(HRMAX*p[0]*j),maxHr:Math.round(HRMAX*p[1]*j),zones:p[2].map(x=>Math.round(x*s.min*j*10)/10),src:s.type==='course'?'garmin':'oura',hrSrc:s.type==='course'?'garmin':'oura',te:s.type==='course'?Math.round((2.6+r())*10)/10:undefined}}
 const TPL={0:[{type:'hiit',min:25,time:'10:30'}],1:[{type:'muscu',min:50,time:'18:45'}],2:[{type:'course',min:35,time:'18:30'}],3:[{type:'hiit',min:30,time:'19:00'}],4:[{type:'muscu',min:45,time:'12:30'}],5:[],6:[{type:'course',min:40,time:'10:00'}]};
 function genDemo(){
  for(const k in DAYS)delete DAYS[k];
  let prev=null;const hrvH=[],rhrH=[];
  for(let i=60;i>=0;i--){
   const dt=addD(TODAY,-i),k=key(dt),r=rng(dt.getFullYear()*1000+dt.getMonth()*40+dt.getDate()),wd=dt.getDay();
-  const ses=TPL[wd].filter(()=>r()>.12).map(s=>({...s}));
+  const ses=TPL[wd].filter(()=>r()>.12).map(s=>({...s,...demoHr(s,r)}));
   const sauna=(wd===2||wd===4||(wd===6&&r()>.6))&&r()>.15?{n:r()>.5?4:3,min:15,temp:80,time:'19:30'}:null;
   const cold=sauna&&r()>.45?{min:2,temp:10,time:'20:40'}:null;
   const late=r()<.4;
@@ -102,7 +106,7 @@ const emptyDay=k=>({date:k,sleep:null,steps:0,sitMax:0,sessions:[],sauna:null,co
 /** Transforme l'état renvoyé par /api/state en journées pour le moteur. */
 function loadLive(S){
  for(const k in DAYS)delete DAYS[k];
- WEIGHT=S.profile?.weightKg||54;PT=[1.2*WEIGHT,1.6*WEIGHT];BIRTH=S.profile?.birthYear||1995;if(S.profile?.food)FT={...FT,...S.profile.food};
+ WEIGHT=S.profile?.weightKg||54;PT=[1.2*WEIGHT,1.6*WEIGHT];BIRTH=S.profile?.birthYear||1995;if(S.profile?.food)FT={...FT,...S.profile.food};HRMAX=S.profile?.hrMax||Math.round(208-.7*(new Date().getFullYear()-BIRTH));
  const recs=Object.fromEntries((S.days||[]).map(r=>[r.day,r])),man=S.manual||{};
  const first=[...Object.keys(recs),...Object.keys(man)].sort()[0]||TK;
  let dt=fromKey(first<key(addD(TODAY,-120))?key(addD(TODAY,-120)):first);
@@ -111,7 +115,8 @@ function loadLive(S){
   if(r){d.real=true;
    if(r.sleepMin){d.sleep={dur:r.sleepMin/60,deep:r.deepMin??null,hrv:r.hrvMs??null,rhr:r.restingHr??null,temp:r.tempDev??0,bed:r.bedtime||'23:30',resp:r.respRate??null,hrv30:avg(hrvH),rhr30:avg(rhrH)};if(r.hrvMs!=null)hrvH.push(r.hrvMs);if(r.restingHr!=null)rhrH.push(r.restingHr)}
    d.steps=r.steps??0;d.sitMax=r.sitMaxMin??0;d.vo2=r.vo2max??null;d.cva=r.vascularAge??null;d.readiness=r.readiness??null;
-   d.sessions=(r.workouts||[]).filter(w=>w.kind!=='other'&&w.minutes>=10).map(w=>({type:w.kind,min:w.minutes,time:w.time,label:w.label,src:w.source}));
+   d.sessions=(r.workouts||[]).filter(w=>w.kind!=='other'&&w.minutes>=5).map(w=>({type:w.kind,min:w.minutes,time:w.time,label:w.label,src:w.source,avgHr:w.avgHr,maxHr:w.maxHr,zones:w.zones,kcal:w.kcal,te:w.te,teAn:w.teAn,load:w.load,intensity:w.intensity,hrSrc:w.hrSrc}));
+   {const sw=(r.workouts||[]).find(w=>/sauna/i.test(w.label)&&w.maxHr);d.saunaHr=sw?{avg:sw.avgHr,max:sw.maxHr,src:sw.hrSrc}:null}
    const tags=r.tags||[],tg=k=>tags.filter(t=>t.kind===k);
    if(tg('sauna').length)d.sauna={n:3,min:15,temp:80,time:tg('sauna')[0].time};
    if(tg('cold').length)d.cold={min:2,temp:10,time:tg('cold')[0].time};
@@ -175,12 +180,15 @@ function actions(d){
    course:{l:T('Course','Run'),im:[I('coe',2,'Attendu','A',T('Travail aérobie : biogenèse mitochondriale (PGC-1α) et volume d’éjection systolique accru. La VO2 max est l’un des meilleurs prédicteurs de mortalité toutes causes.','Aerobic work: mitochondrial biogenesis (PGC-1α) and larger stroke volume. VO2 max is one of the strongest predictors of all-cause mortality.'),'vo2'),I('res',1,'Attendu','A',T('Capacité aérobie entretenue.','Maintains aerobic capacity.')),I('os',1,'Attendu','B',T('Les impacts renforcent l’os des jambes.','Impact loading strengthens leg bones.')),I('cer',1,'Attendu','B',T('Effet favorable sur l’humeur.','Positive effect on mood.'))]},
    cardio:{l:T('Cardio','Cardio')+(se.label?' · '+se.label.replace(/_/g,' '):''),im:[I('coe',2,'Attendu','A',T('Travail aérobie : biogenèse mitochondriale (PGC-1α) et volume d’éjection systolique accru.','Aerobic work: mitochondrial biogenesis (PGC-1α) and larger stroke volume.'),'vo2'),I('res',1,'Attendu','A',T('Capacité aérobie entretenue.','Maintains aerobic capacity.')),I('cer',1,'Attendu','B',T('Effet favorable sur l’humeur.','Positive effect on mood.'))]},
    hiit:{l:'HIIT',im:[I('coe',2,'Attendu','A',T('Intervalles à haute intensité : gain de VO2 max supérieur à l’endurance continue, à durée égale.','High-intensity intervals: larger VO2 max gains than continuous endurance for the same time.'),'hiit'),I('met',2,'Attendu','A',T('Glycémie et sensibilité à l’insuline améliorées.','Better blood glucose and insulin sensitivity.')),I('mus',1,'Attendu','B',T('Gainage et renforcement au poids du corps.','Core and bodyweight strengthening.'))]}}[se.type];
-  const sh=d.checks.shake;
-  A.push({id:'ses-'+si,at:se.time,kind:se.type,l:m.l,sub:`${se.min} min · ${hh(se.time)}`+(se.src==='garmin'?' · Garmin':''),im:m.im,q:T(`${se.min} min à ${hh(se.time)} · séance détectée`,`${se.min} min at ${se.time} · session detected`),reco:se.type==='muscu'?(sh?T('Shake pris : ≈ 22 g de protéines et 2,1 g de leucine, le bas du repère de 2 à 3 g. 30 g de whey donneraient ≈ 2,4 g.','Shake taken: ≈ 22 g protein and 2.1 g leucine, the low end of the 2 to 3 g reference. 30 g of whey would give ≈ 2.4 g.'):T('Pense au shake : ≈ 22 g de protéines dans l’heure qui suit.','Remember the shake: ≈ 22 g protein within the hour.')):T('Récupération : hydratation et un repas avec des protéines dans les 2 heures.','Recovery: fluids and a protein-rich meal within 2 hours.')})});
+  const sh=d.checks.shake,cz=cardioOf(se);
+  if(cz)m.im.unshift(cz.im);
+  A.push({id:'ses-'+si,at:se.time,kind:se.type,l:m.l,sub:`${se.min} min · ${hh(se.time)}`+(se.avgHr?` · ${se.avgHr} bpm`:'')+(se.src==='garmin'?' · Garmin':''),im:m.im,q:T(`${se.min} min à ${hh(se.time)} · séance détectée`,`${se.min} min at ${se.time} · session detected`)+(cz?' · '+cz.q:''),reco:se.type==='muscu'?(sh?T('Shake pris : ≈ 22 g de protéines et 2,1 g de leucine, le bas du repère de 2 à 3 g. 30 g de whey donneraient ≈ 2,4 g.','Shake taken: ≈ 22 g protein and 2.1 g leucine, the low end of the 2 to 3 g reference. 30 g of whey would give ≈ 2.4 g.'):T('Pense au shake : ≈ 22 g de protéines dans l’heure qui suit.','Remember the shake: ≈ 22 g protein within the hour.')):T('Récupération : hydratation et un repas avec des protéines dans les 2 heures.','Recovery: fluids and a protein-rich meal within 2 hours.')})});
  // sauna
  if(d.sauna){const sa=d.sauna,tot=sa.n*sa.min,wk=[...Array(7)].filter((_,i)=>{const x=DAYS[key(addD(fromKey(d.date),-i))];return x&&x.sauna}).length;
-  A.push({id:'sauna',l:'Sauna',sub:`${sa.n} × ${sa.min} min · ${sa.temp} °C`,q:T(`${sa.n} × ${sa.min} min à ${sa.temp} °C (${tot} min) à ${hh(sa.time)} · ${wk} séance${wk>1?'s':''} sur 7 jours`,`${sa.n} × ${sa.min} min at ${sa.temp} °C (${tot} min) at ${sa.time} · ${wk} session${wk>1?'s':''} in 7 days`),
+  const sh=d.saunaHr,shTxt=sh?T(` · FC ${sh.avg?sh.avg+' bpm en moyenne, ':''}jusqu’à ${sh.max} bpm`,` · HR ${sh.avg?sh.avg+' bpm on average, ':''}up to ${sh.max} bpm`):'';
+  A.push({id:'sauna',l:'Sauna',sub:`${sa.n} × ${sa.min} min · ${sa.temp} °C`+(sh?` · ${sh.max} bpm`:''),q:T(`${sa.n} × ${sa.min} min à ${sa.temp} °C (${tot} min) à ${hh(sa.time)} · ${wk} séance${wk>1?'s':''} sur 7 jours`,`${sa.n} × ${sa.min} min at ${sa.temp} °C (${tot} min) at ${sa.time} · ${wk} session${wk>1?'s':''} in 7 days`)+shTxt,
    im:[I('coe',2,'Attendu','B',T('Le stress thermique fait monter la fréquence cardiaque comme un effort modéré. Dans la cohorte finlandaise KIHD, 4 à 7 séances par semaine sont associées à 50 % de mortalité cardiovasculaire en moins qu’une seule (étude observationnelle). Mécanismes : vasodilatation, baisse de la rigidité artérielle, induction des protéines de choc thermique (HSP70).','Heat stress raises heart rate like moderate exercise. In the Finnish KIHD cohort, 4 to 7 sessions a week were associated with 50% lower cardiovascular mortality than one (observational study). Mechanisms: vasodilation, lower arterial stiffness, induction of heat shock proteins (HSP70).'),'sauna'),
+    ...(sh?[I('coe',1,sh.src==='garmin'?'Garmin':'Mesuré','B',T(`Ta FC est montée jusqu’à ${sh.max} bpm, soit ${Math.round(sh.max/HRMAX*100)} % de ta FC max : la charge cardiaque d’un effort ${sh.max/HRMAX>=.7?'modéré à soutenu':'léger à modéré'}, sans contrainte mécanique.`,`Your HR rose to ${sh.max} bpm, ${Math.round(sh.max/HRMAX*100)} % of your max: the cardiac load of ${sh.max/HRMAX>=.7?'moderate to vigorous':'light to moderate'} exercise, with no mechanical strain.`),'sauna')]:[]),
     I('ner',1,'Attendu','B',T('Activation sympathique pendant la séance, puis rebond parasympathique ; ta HRV de la nuit dira si c’est le cas chez toi.','Sympathetic activation during the session, then a parasympathetic rebound; tonight’s HRV will show whether that holds for you.'),'saunaRev'),
     I('mus',1,'Attendu','C',T('Récupération musculaire possible, preuves limitées.','Possible muscle recovery, limited evidence.')),
     I('imm',0,'Attendu','C',T('Effet sur l’immunité suggéré, pas démontré.','Effect on immunity suggested, not demonstrated.'))],
@@ -252,6 +260,8 @@ const REFS={
  crea:['Kreider et al.','J Int Soc Sports Nutr, 2017','International Society of Sports Nutrition position stand: safety and efficacy of creatine supplementation in exercise, sport, and medicine'],
  selen:['Rayman','Lancet, 2012','Selenium and human health'],
  strength:['Momma et al.','Br J Sports Med, 2022','Muscle-strengthening activities are associated with lower risk and mortality in major non-communicable diseases: a systematic review and meta-analysis of cohort studies'],
+ who:['Bull et al.','Br J Sports Med, 2020','World Health Organization 2020 guidelines on physical activity and sedentary behaviour'],
+ int44:['Helgerud et al.','Med Sci Sports Exerc, 2007','Aerobic high-intensity intervals improve VO2max more than moderate training'],
  vo2:['Mandsager et al.','JAMA Netw Open, 2018','Association of cardiorespiratory fitness with long-term mortality among adults undergoing exercise treadmill testing'],
  hiit:['Milanović et al.','Sports Med, 2015','Effectiveness of high-intensity interval training (HIT) and continuous endurance training for VO2max improvements: a systematic review and meta-analysis of controlled trials'],
  sauna:['Laukkanen et al.','JAMA Intern Med, 2015','Association between sauna bathing and fatal cardiovascular and all-cause mortality events'],
@@ -282,7 +292,22 @@ const deep=q=>`https://pubmed.ncbi.nlm.nih.gov/?term=${encodeURIComponent(q)}&fi
 
 /* ---------- moteur « à favoriser » ---------- */
 const PLANW={1:{l:['Salle : bas du corps et fessiers','Gym: lower body and glutes'],k:'force'},2:{l:['Course qualité : fractionné','Quality run: intervals'],k:'vo2'},3:{l:['HIIT maison : gainage et abdos','Home HIIT: core and abs'],k:'vo2'},4:{l:['Salle : haut du corps et abdos','Gym: upper body and abs'],k:'force'},5:{l:['Repos ou mobilité 20 min','Rest or 20 min mobility'],k:'repos'},6:{l:['Course facile ou allure cible','Easy run or target pace'],k:'endu'},0:{l:['HIIT léger ou repos','Light HIIT or rest'],k:'leger'}};
-const LOADF={muscu:6,hiit:8,course:7,cardio:6,other:4};
+/* Charge d'une séance : TRIMP d'Edwards (minutes × numéro de zone) quand la FC est connue ;
+   sinon minutes × zone moyenne typique du type de séance, sur la même échelle. */
+const LOADF={muscu:2.2,hiit:3.4,course:3,cardio:2.6,other:1.8};
+/* Lecture cardio d'une séance : impact mesuré sur le cœur et résumé chiffré */
+function cardioOf(se){if(!se.avgHr)return null;
+ const z=se.zones||[],z23=(z[1]||0)+(z[2]||0),z45=(z[3]||0)+(z[4]||0),pc=Math.round(se.avgHr/HRMAX*100),by=se.hrSrc==='garmin'?'Garmin':'Mesuré';
+ const tel=v=>v>=5?T('surcharge','overreaching'):v>=4?T('très bénéfique','highly improving'):v>=3?T('bénéfique','improving'):v>=2?T('maintien','maintaining'):v>=1?T('léger','minor'):T('aucun','none');
+ const zs=z.length?' · '+z.map((m,i)=>`Z${i+1} ${fr(m)}`).join(' · ')+' min':'';
+ let txt=T(`FC moyenne ${se.avgHr} bpm (${pc} % de ta FC max de ${HRMAX})${se.maxHr?`, pic à ${se.maxHr}`:''}.`,`Average HR ${se.avgHr} bpm (${pc} % of your ${HRMAX} max)${se.maxHr?`, peak ${se.maxHr}`:''}.`),v=1,ref='vo2';
+ if(se.type==='muscu'){txt+=T(` Séance de force : la charge cardiaque reste ${z45>=4?'soutenue par moments':'modérée'}, le stimulus principal est musculaire.`,` Strength session: cardiac load stays ${z45>=4?'high at times':'moderate'}; the main stimulus is muscular.`);ref='strength'}
+ else if(z45>=4){txt+=T(` ${fr(z45)} min au-dessus de 80 % de la FC max : le stimulus qui fait progresser la VO2 max (intervalles longs type 4 × 4 min).`,` ${fr(z45)} min above 80 % of max HR: the stimulus that raises VO2 max (long intervals such as 4 × 4 min).`);v=2;ref='int44'}
+ else if(z23>=15){txt+=T(` ${fr(z23)} min en zones 2–3 : endurance de base, densité mitochondriale et oxydation des graisses.`,` ${fr(z23)} min in zones 2–3: aerobic base, mitochondrial density and fat oxidation.`);v=2;ref='who'}
+ else if(se.type!=='muscu')txt+=T(' Intensité surtout basse : utile pour récupérer, peu de stimulus cardio.',' Mostly low intensity: useful for recovery, little cardio stimulus.');
+ if(se.te!=null)txt+=T(` Training Effect aérobie ${fr(se.te,1)} (${tel(se.te)})${se.teAn!=null?`, anaérobie ${fr(se.teAn,1)}`:''}.`,` Aerobic Training Effect ${fr(se.te,1)} (${tel(se.te)})${se.teAn!=null?`, anaerobic ${fr(se.teAn,1)}`:''}.`);
+ return{im:I('coe',v,by,'A',txt,ref),q:`${se.avgHr} bpm ${T('moy.','avg')}${se.maxHr?' · max '+se.maxHr:''}${zs}${se.te!=null?' · TE '+fr(se.te,1):''}${se.kcal?' · '+se.kcal+' kcal':''} · ${T('charge','load')} ${fr(sesLoad(se))}`}}
+const sesLoad=x=>x.zones&&x.zones.some(v=>v>0)?x.zones.reduce((s,m,i)=>s+m*(i+1),0):x.min*(LOADF[x.type]||1.8);
 function ctxWindow(endKey,n){const o=[];for(let i=0;i<n;i++){const d=DAYS[key(addD(fromKey(endKey),-i))];if(d)o.push(d)}return o}
 function signals(mode){
  const cur=state.cur,today=DAYS[cur];
@@ -290,7 +315,7 @@ function signals(mode){
  const nights=ctxWindow(sleepEnd,7).filter(d=>d.sleep),n3=nights.filter(d=>d.sleep.hrv!=null).slice(0,3),n30=ctxWindow(sleepEnd,30).filter(d=>d.sleep&&d.sleep.hrv!=null);
  const avg=(a,f)=>a.length?a.reduce((s,x)=>s+f(x),0)/a.length:0;
  const base=avg(n30,d=>d.sleep.hrv),rbase=avg(n30.filter(d=>d.sleep.rhr!=null),d=>d.sleep.rhr),hasHrv=n3.length>0&&base>0;
- const au=d=>d.sessions.reduce((s,x)=>s+x.min*(LOADF[x.type]||4),0);
+ const au=d=>d.sessions.reduce((s,x)=>s+sesLoad(x),0);
  const w7=ctxWindow(actEnd,7),w28=ctxWindow(actEnd,28);
  const acute=w7.reduce((s,d)=>s+au(d),0),chronic=w28.reduce((s,d)=>s+au(d),0)/4;
  const lastOf=t=>{for(let i=0;i<14;i++){const d=DAYS[key(addD(fromKey(actEnd),-i))];if(d&&d.sessions.some(s=>s.type===t))return i}return 99};
@@ -304,6 +329,7 @@ function signals(mode){
   lateCaf:w7.filter(d=>d.coffees.length&&mins(d.coffees[d.coffees.length-1])>=840).length,
   saunas:w7.filter(d=>d.sauna).length,alc:w7.filter(d=>d.alcohol).length,
   steps:avg(w7,d=>d.steps),sit:avg(w7,d=>d.sitMax),prot:avg(w7,d=>nutrients(d).protTot),
+  ...(()=>{const zs=w7.flatMap(d=>d.sessions.filter(x=>x.zones&&x.zones.some(v=>v>0)));return{hrSes:zs.length,z23:zs.reduce((s,x)=>s+(x.zones[1]||0)+(x.zones[2]||0),0),z45:zs.reduce((s,x)=>s+(x.zones[3]||0)+(x.zones[4]||0),0)}})(),
   ...(()=>{const fd=w7.filter(d=>d.food&&d.date!==TK),tr=fd.filter(d=>d.sessions.some(s=>s.type!=='cardio'||s.min>=40));return{foodDays:fd.length,fib:avg(fd,d=>d.food.fib),kcal:avg(fd,d=>d.food.kcal),trainDays:tr.length,kcalTrain:avg(tr,d=>d.food.kcal)}})(),
   bedSd:Math.sqrt(avg(nights,d=>{const x=mins(d.sleep.bed)-bm;return x*x})),
   refLate:!!(ref&&ref.coffees.length&&mins(ref.coffees[ref.coffees.length-1])>=840),refAlc:ref&&ref.alcohol}}
@@ -332,7 +358,7 @@ function plan(mode){
   else if(pw.k==='vo2'){t=pwl+(st==='keep'?T(' · volume réduit de 30 %',' · volume cut by 30%'):'');body=T('Intervalles de 2 à 4 min à 90 à 95 % de la FC max, récupération active égale : c’est le stimulus le plus efficace sur la VO2 max, via le volume d’éjection systolique et la capillarisation.','2 to 4 min intervals at 90 to 95% of max HR with equal active recovery: the most effective stimulus for VO2 max, through stroke volume and capillarisation.');ref='hiit';q='high intensity interval training VO2max women'}
   else if(pw.k==='endu'){t=pwl;body=T('Sortie aérobie : biogenèse mitochondriale (PGC-1α) et adaptations du volume plasmatique. Garde 80 % du temps en endurance fondamentale.','Aerobic run: mitochondrial biogenesis (PGC-1α) and plasma volume adaptations. Keep 80% of the time at easy endurance pace.');ref='vo2';q='polarized endurance training aerobic adaptations'}
   else{t=pwl;body=T('Mobilité et marche : l’activité de faible intensité accélère la récupération par le flux sanguin sans coût sympathique.','Mobility and walking: low-intensity activity speeds recovery through blood flow at no sympathetic cost.');ref='steps';q='active recovery low intensity exercise'}
-  R.push({slot:'17:00 – 19:00',t,body,data:T(`Charge 7 j : ${fr(S.acute)} UA (séance × durée × intensité) · moyenne hebdo sur 28 j : ${fr(S.chronic)} UA · ratio ${fr(S.acwr,2)}`,`7-day load: ${fr(S.acute)} AU (session × duration × intensity) · 28-day weekly average: ${fr(S.chronic)} AU · ratio ${fr(S.acwr,2)}`),ref,g,q,st:st==='rest'?'mix':'pos'})}
+  R.push({slot:'17:00 – 19:00',t,body,data:T(`Charge 7 j : ${fr(S.acute)} (TRIMP : minutes × zone cardiaque) · moyenne hebdo sur 28 j : ${fr(S.chronic)} · ratio ${fr(S.acwr,2)}`,`7-day load: ${fr(S.acute)} (TRIMP: minutes × heart-rate zone) · 28-day weekly average: ${fr(S.chronic)} · ratio ${fr(S.acwr,2)}`),ref,g,q,st:st==='rest'?'mix':'pos'})}
  // lumière
  R.push({slot:`${hmc(wake)} – ${hmc(wake+60)}`,t:T('10 à 20 min de lumière du jour dès le réveil','10 to 20 min of daylight soon after waking'),body:T('La lumière matinale (même par temps couvert, plus de 1 000 lux contre 100 à 300 en intérieur) stimule les cellules ganglionnaires à mélanopsine de la rétine, recale le noyau suprachiasmatique et avance la sécrétion de mélatonine du soir : endormissement plus facile.','Morning light (over 1,000 lux even when overcast, versus 100 to 300 indoors) stimulates melanopsin-containing retinal ganglion cells, entrains the suprachiasmatic nucleus and advances evening melatonin secretion: easier sleep onset.'),data:T(`Variabilité de ton heure de coucher sur 7 nuits : ±${fr(S.bedSd)} min`,`Bedtime variability over 7 nights: ±${fr(S.bedSd)} min`),ref:'light',g:'B',q:'morning light exposure circadian phase melatonin',st:'pos'});
  // caféine
@@ -341,6 +367,14 @@ function plan(mode){
  // protéines
  {const per=Math.round(.4*WEIGHT),hi=Math.round(.55*WEIGHT);
   R.push({slot:T('Tes 2 repas + shake','Your 2 meals + shake'),t:T(`Au moins ${per} à ${hi} g de protéines par repas`,`At least ${per} to ${hi} g of protein per meal`),body:T(`Avec 2 repas par jour, la répartition compte : environ 0,4 g/kg par prise (≈ ${per} g) maximise la synthèse protéique, avec 2 à 3 g de leucine pour franchir le seuil d’activation de mTORC1. Pas besoin d’ajouter un petit-déjeuner ; charge davantage tes deux repas.`,`With 2 meals a day, distribution matters: about 0.4 g/kg per serving (≈ ${per} g) maximises protein synthesis, with 2 to 3 g of leucine to cross the mTORC1 activation threshold. No need to add breakfast; load up your two meals instead.`),data:T(`Moyenne 7 j : ${fr(S.prot)} g par jour pour une cible de ${fr(PT[0])} à ${fr(PT[1])} g`,`7-day average: ${fr(S.prot)} g a day against a ${fr(PT[0])} to ${fr(PT[1])} g target`),ref:'meal',g:'B',q:'protein distribution per meal muscle protein synthesis',st:S.prot<PT[0]?'mix':'pos'})}
+ // semaine cardio : minutes par zone sur 7 jours (séances avec FC)
+ if(S.hrSes){const low=S.z23<120,noInt=S.z45<10;
+  R.push({slot:T('Cette semaine','This week'),t:low&&noInt?T('Remettre du cardio dans la semaine','Put some cardio back into the week'):low?T('Plus d’endurance douce (zone 2)','More easy endurance (zone 2)'):noInt?T('Une séance d’intervalles longs','One long-interval session'):T('Semaine cardio équilibrée','A balanced cardio week'),
+   body:low?T(`L’OMS recommande 150 à 300 min d’activité modérée par semaine ; en pratique, la zone 2 (60 à 70 % de ta FC max, soit ${Math.round(HRMAX*.6)} à ${Math.round(HRMAX*.7)} bpm) construit la densité mitochondriale et l’oxydation des graisses sans peser sur la récupération. Deux sorties de 40 min à allure conversation suffisent à combler l’écart.`,`WHO recommends 150 to 300 min of moderate activity a week; in practice, zone 2 (60 to 70 % of your max HR, ${Math.round(HRMAX*.6)} to ${Math.round(HRMAX*.7)} bpm) builds mitochondrial density and fat oxidation without taxing recovery. Two 40-minute runs at conversation pace close the gap.`)
+    :noInt?T(`Ton endurance de base est là, mais presque rien au-dessus de 80 % de ta FC max (${Math.round(HRMAX*.8)} bpm). Les intervalles longs (4 × 4 min à 85–95 %, 3 min de récupération) font progresser la VO2 max plus que l’endurance continue.`,`Your aerobic base is there, but almost nothing above 80 % of your max HR (${Math.round(HRMAX*.8)} bpm). Long intervals (4 × 4 min at 85–95 %, 3 min recovery) raise VO2 max more than continuous endurance.`)
+    :T('Volume d’endurance et travail intense sont au rendez-vous : garde ce rapport, environ 80 % facile et 20 % intense.','Endurance volume and hard work are both there: keep that ratio, roughly 80 % easy and 20 % hard.'),
+   data:T(`7 jours : ${fr(S.z23)} min en zones 2–3 · ${fr(S.z45)} min en zones 4–5 (repères : 150 et 20 min) · ${S.hrSes} séance${S.hrSes>1?'s':''} avec FC`,`7 days: ${fr(S.z23)} min in zones 2–3 · ${fr(S.z45)} min in zones 4–5 (benchmarks: 150 and 20 min) · ${S.hrSes} session${S.hrSes>1?'s':''} with HR`),
+   ref:low?'who':'int44',g:'A',q:low?'zone 2 training mitochondrial adaptations':'4x4 interval training VO2max',st:low||noInt?'mix':'pos'})}
  // fibres (moyenne des jours renseignés dans Foodvisor, hors aujourd'hui)
  if(S.foodDays&&S.fib<FT.fib*.9)R.push({slot:T('Tes 2 repas','Your 2 meals'),t:T(`Monter à ${fr(FT.fib)} g de fibres`,`Get up to ${fr(FT.fib)} g of fibre`),body:T(`Les fibres fermentées par le microbiote donnent du butyrate, qui nourrit la muqueuse du côlon et calme l’inflammation ; les fibres visqueuses abaissent le LDL et lissent la glycémie après le repas. 25 à 29 g par jour est la zone associée au plus fort bénéfice. Le plus simple : une portion de légumineuses (150 g cuites ≈ 12 g), un fruit à baies et une cuillère de chia ou de lin.`,`Fibre fermented by the microbiota yields butyrate, which feeds the colon lining and dampens inflammation; viscous fibre lowers LDL and smooths post-meal glucose. 25 to 29 g a day is the range tied to the largest benefit. Easiest route: a serving of pulses (150 g cooked ≈ 12 g), a berry fruit and a spoon of chia or flax.`),data:T(`Moyenne : ${fr(S.fib)} g par jour sur ${S.foodDays} jour${S.foodDays>1?'s':''} renseigné${S.foodDays>1?'s':''} (objectif ${fr(FT.fib)} g)`,`Average: ${fr(S.fib)} g a day over ${S.foodDays} logged day${S.foodDays>1?'s':''} (goal ${fr(FT.fib)} g)`),ref:'fib',g:'A',q:'dietary fibre intake mortality cardiovascular meta-analysis',st:'mix'});
  // énergie les jours d'entraînement

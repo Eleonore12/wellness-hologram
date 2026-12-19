@@ -111,7 +111,18 @@ export function garminWorkout(a: any): { day: string; w: Workout } | null {
   const durSec = a.duration ?? a.durationInSeconds ?? a.elapsedDuration;
   if (!parts || durSec == null) return null;
   const label = String(a.activityType?.typeKey ?? a.activityType ?? a.activityName ?? 'activity');
-  return { day: parts[0], w: { source: 'garmin', kind: workoutKind(label), label, time: parts[1], minutes: Math.round(Number(durSec) / 60) } };
+  const w: Workout = { source: 'garmin', kind: workoutKind(label), label, time: parts[1], minutes: Math.round(Number(durSec) / 60) };
+  const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
+  const avg = n(a.averageHR ?? a.averageHeartRate), max = n(a.maxHR ?? a.maxHeartRate);
+  if (avg) { w.avgHr = Math.round(avg); w.hrSrc = 'garmin'; }
+  if (max) w.maxHr = Math.round(max);
+  const z = [1, 2, 3, 4, 5].map((i) => n(a[`hrTimeInZone_${i}`]));
+  if (z.some((v) => v != null)) w.zones = z.map((v) => Math.round(((v ?? 0) / 60) * 10) / 10);
+  if (n(a.calories)) w.kcal = Math.round(a.calories);
+  if (n(a.aerobicTrainingEffect)) w.te = Math.round(a.aerobicTrainingEffect * 10) / 10;
+  if (n(a.anaerobicTrainingEffect)) w.teAn = Math.round(a.anaerobicTrainingEffect * 10) / 10;
+  if (n(a.activityTrainingLoad)) w.load = Math.round(a.activityTrainingLoad);
+  return { day: parts[0], w };
 }
 
 export function normalizeGarmin(activities: any[]): DailyRecord[] {
@@ -123,6 +134,12 @@ export function normalizeGarmin(activities: any[]): DailyRecord[] {
     days.get(r.day)!.workouts.push(r.w);
   }
   return [...days.values()];
+}
+
+/** Champs cardio présents dans la réponse Garmin, pour le journal de synchro. */
+export function garminFields(acts: any[]): string[] {
+  const keys = ['averageHR', 'maxHR', 'hrTimeInZone_1', 'aerobicTrainingEffect', 'anaerobicTrainingEffect', 'activityTrainingLoad', 'calories'];
+  return keys.filter((k) => acts.some((a) => a?.[k] != null));
 }
 
 /** Jours restants avant l'expiration de la clé (GARMIN_KEY_EXPIRES=AAAA-MM-JJ, facultatif). */

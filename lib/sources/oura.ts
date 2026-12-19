@@ -1,5 +1,6 @@
 import type { DailyRecord, OuraTokens, TagEvent, Workout } from '../types';
 import { workoutKind } from './kinds';
+import { statsFromSeries, type HrSample } from './hr';
 
 const AUTH_URL = 'https://cloud.ouraring.com/oauth/authorize';
 const TOKEN_URL = 'https://api.ouraring.com/oauth/token';
@@ -90,8 +91,37 @@ export async function fetchOura(token: string, start: string, end: string, diag:
     opt(collection(token, 'vO2_max', start, end)),
     opt(collection(token, 'daily_cardiovascular_age', start, end)),
   ]);
+  // Fréquence cardiaque pendant chaque séance des 30 derniers jours (une requête par séance, 4 à la fois).
+  const since = Date.now() - 30 * 86400000;
+  const recent = workouts.filter((w) => Date.parse(w.start_datetime) >= since).slice(-40);
+  for (let i = 0; i < recent.length; i += 4) {
+    await Promise.all(recent.slice(i, i + 4).map(async (w) => {
+      try { w._hr = await heartrate(token, w.start_datetime, w.end_datetime); } catch (e) { diag.push(`FC séance : ${(e as Error).message}`); }
+    }));
+  }
   return { dailyActivity, dailyReadiness, sleep, workouts, tags, vo2, cardioAge };
 }
+
+/** Échantillons de fréquence cardiaque Oura entre deux horodatages ISO. */
+async function heartrate(token: string, startIso: string, endIso: string): Promise<HrSample[]> {
+  const out: HrSample[] = [];
+  let next: string | null = null;
+  do {
+    const u = new URL(API + 'usercollection/heartrate');
+    u.searchParams.set('start_datetime', new Date(Date.parse(startIso) - 60_000).toISOString());
+    u.searchParams.set('end_datetime', new Date(Date.parse(endIso) + 60_000).toISOString());
+    if (next) u.searchParams.set('next_token', next);
+    const res = await fetch(u, { headers: { Authorization: `Bearer ${token}` } });
+    if (!res.ok) throw new Error(`heartrate ${res.status}`);
+    const j = await res.json();
+    for (const x of j.data ?? []) out.push({ t: Date.parse(x.timestamp), bpm: Number(x.bpm) });
+    next = j.next_token ?? null;
+  } while (next);
+  return out;
+}
+
+/** Plus haute FC vue pendant les séances Oura (pour calibrer la FC max). */
+export const ouraPeakHr = (raw: OuraRaw) => Math.max(0, ...raw.workouts.flatMap((w) => (w._hr ?? []).map((x: HrSample) => x.bpm)).filter((b: number) => b < 230));
 
 /** Heure locale HH:MM d'un horodatage ISO qui porte son décalage (format Oura). */
 export const localTime = (iso: string | undefined) => (iso && iso.length >= 16 ? iso.slice(11, 16) : undefined);
@@ -104,10 +134,15 @@ export function longestInactive(class5: string | undefined): number | undefined 
   return best * 5;
 }
 
-export function ouraWorkout(w: any): Workout {
+export function ouraWorkout(w: any, hrMax = 186): Workout {
   const minutes = Math.max(0, Math.round((Date.parse(w.end_datetime) - Date.parse(w.start_datetime)) / 60000)) || 0;
   const label = String(w.activity ?? 'activity');
-  return { source: 'oura', kind: workoutKind(label), label, time: localTime(w.start_datetime) ?? '12:00', minutes };
+  const out: Workout = { source: 'oura', kind: workoutKind(label), label, time: localTime(w.start_datetime) ?? '12:00', minutes };
+  if (typeof w.intensity === 'string') out.intensity = w.intensity;
+  if (typeof w.calories === 'number') out.kcal = Math.round(w.calories);
+  const st = w._hr ? statsFromSeries(w._hr, Date.parse(w.start_datetime), Date.parse(w.end_datetime), hrMax) : undefined;
+  if (st) Object.assign(out, st, { hrSrc: 'oura' as const });
+  return out;
 }
 
 const TAGS: [TagEvent['kind'], RegExp][] = [
@@ -118,7 +153,7 @@ const TAGS: [TagEvent['kind'], RegExp][] = [
 ];
 
 /** Transforme les collections Oura en journées. */
-export function normalizeOura(raw: OuraRaw): DailyRecord[] {
+export function normalizeOura(raw: OuraRaw, hrMax = 186): DailyRecord[] {
   const days = new Map<string, DailyRecord>();
   const at = (day: string) => {
     if (!days.has(day)) days.set(day, { day, workouts: [], tags: [] });
@@ -154,7 +189,7 @@ export function normalizeOura(raw: OuraRaw): DailyRecord[] {
     if (s.average_breath != null) d.respRate = Math.round(s.average_breath * 10) / 10;
     if (d.tempDev == null && s.readiness?.temperature_deviation != null) d.tempDev = Math.round(s.readiness.temperature_deviation * 100) / 100;
   }
-  for (const w of raw.workouts) at(w.day).workouts.push(ouraWorkout(w));
+  for (const w of raw.workouts) at(w.day).workouts.push(ouraWorkout(w, hrMax));
   for (const t of raw.tags) {
     const label = `${t.tag_type_code ?? ''} ${t.custom_name ?? ''}`;
     const hit = TAGS.find(([, re]) => re.test(label));

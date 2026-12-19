@@ -34,7 +34,16 @@ export function mergeSources(oura: DailyRecord[], garmin: DailyRecord[]): DailyR
   for (const d of oura) out.set(d.day, { ...d, workouts: [...d.workouts], tags: [...d.tags] });
   for (const g of garmin) {
     const cur = out.get(g.day) ?? { day: g.day, workouts: [], tags: [] };
-    const extra = g.workouts.filter((w) => !cur.workouts.some((o) => o.source === 'oura' && overlaps(o, w)));
+    const extra = g.workouts.filter((w) => {
+      const i = cur.workouts.findIndex((o) => o.source === 'oura' && overlaps(o, w));
+      if (i < 0) return true;
+      // Même séance : Oura garde la séance, la montre apporte ses données cardio, plus fiables à l'effort.
+      if (w.avgHr) {
+        const { avgHr, maxHr, zones, te, teAn, load } = w;
+        cur.workouts[i] = { ...cur.workouts[i], avgHr, maxHr, zones: zones ?? cur.workouts[i].zones, te, teAn, load, hrSrc: 'garmin' };
+      }
+      return false;
+    });
     cur.workouts = [...cur.workouts, ...extra].sort((a, b) => a.time.localeCompare(b.time));
     out.set(g.day, cur);
   }

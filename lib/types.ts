@@ -9,6 +9,21 @@ export interface Workout {
   /** Heure locale de début, HH:MM. */
   time: string;
   minutes: number;
+  /** Données cardio de la séance, quand la source les fournit. */
+  avgHr?: number;
+  maxHr?: number;
+  /** Minutes en zones 1 à 5 (% de la FC max). */
+  zones?: number[];
+  kcal?: number;
+  /** Training Effect Garmin, aérobie et anaérobie (0 à 5). */
+  te?: number;
+  teAn?: number;
+  /** Charge d'entraînement Garmin. */
+  load?: number;
+  /** Intensité Oura : easy, moderate, hard. */
+  intensity?: string;
+  /** Source des données cardio (la montre est préférée quand les deux ont la séance). */
+  hrSrc?: Source;
 }
 
 /** Ce que la source a observé à propos d'un moment ponctuel (tag Oura). */

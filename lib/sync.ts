@@ -1,7 +1,8 @@
 import { garminKept, pullGarmin, typeCounts } from './garmin';
-import { garminConfigured, keyDaysLeft } from './sources/garmin';
+import { garminConfigured, garminFields, keyDaysLeft } from './sources/garmin';
+import { tanaka } from './sources/hr';
 import { droppedGarmin, mergeSources, upsertDays } from './sources/merge';
-import { fetchOura, freshTokens, normalizeOura, ouraConfigured } from './sources/oura';
+import { fetchOura, freshTokens, normalizeOura, ouraConfigured, ouraPeakHr, type OuraRaw } from './sources/oura';
 import * as store from './store';
 import type { DailyRecord } from './types';
 
@@ -13,6 +14,7 @@ export async function sync(): Promise<{ ok: boolean; log: string[]; days: number
   const end = new Date(Date.now() + 86400000);
   const start = new Date(Date.now() - (existing.length ? 14 : 90) * 86400000);
   let oura: DailyRecord[] = [], garmin: DailyRecord[] = [];
+  let raw: OuraRaw | null = null, ouraLine = '', acts: any[] = [];
 
   const tokens = await store.getOuraTokens();
   if (tokens && ouraConfigured()) {
@@ -20,9 +22,9 @@ export async function sync(): Promise<{ ok: boolean; log: string[]; days: number
       const { tokens: t, changed } = await freshTokens(tokens);
       if (changed) await store.setOuraTokens(t);
       const diag: string[] = [];
-      const raw = await fetchOura(t.access_token, iso(start), iso(end), diag);
-      oura = normalizeOura(raw);
-      log.push(...diag, `Oura : ${oura.length} jours (sommeil ${raw.sleep.length}, séances ${raw.workouts.length}, tags ${raw.tags.length})`);
+      raw = await fetchOura(t.access_token, iso(start), iso(end), diag);
+      log.push(...diag);
+      ouraLine = `sommeil ${raw.sleep.length}, séances ${raw.workouts.length}, tags ${raw.tags.length}`;
     } catch (e) { log.push(`Oura : ${(e as Error).message}`); }
   } else log.push('Oura : pas encore connecté');
 
@@ -30,9 +32,19 @@ export async function sync(): Promise<{ ok: boolean; log: string[]; days: number
   if (garminConfigured()) {
     try {
       const r = await pullGarmin(iso(start), iso(end));
-      garmin = r.days; garminActs = r.acts.length;
+      garmin = r.days; garminActs = r.acts.length; acts = r.acts;
     } catch (e) { garminErr = (e as Error).message; log.push(`Garmin : ${garminErr}`); }
   } else log.push('Garmin : pas encore configuré');
+
+  // FC max : réglée à la main, sinon la plus haute vue en séance (Oura, Garmin, historique), au moins l'estimation selon l'âge.
+  const age = new Date().getFullYear() - (Number(process.env.PROFILE_BIRTH_YEAR) || 1995);
+  const seen = Math.max(0, ...garmin.flatMap((d) => d.workouts.map((w) => w.maxHr ?? 0)), ...existing.flatMap((d) => (d.workouts ?? []).map((w) => w.maxHr ?? 0)), raw ? ouraPeakHr(raw) : 0);
+  const hrMax = Number(process.env.PROFILE_HR_MAX) || Math.max(tanaka(age), Math.min(seen, 215));
+  await store.setHrMax(hrMax);
+  if (raw) {
+    oura = normalizeOura(raw, hrMax);
+    log.push(`Oura : ${oura.length} jours (${ouraLine})`);
+  }
 
   const stamp = new Date().toISOString();
   const writeLog = async () => store.setSyncLog([...(await store.getSyncLog()), `${stamp} · ${log.join(' · ')}`]);
@@ -49,6 +61,8 @@ export async function sync(): Promise<{ ok: boolean; log: string[]; days: number
     const added = garminKept(merged);
     const dup = droppedGarmin(oura, garmin);
     const recent = garmin.flatMap((d) => d.workouts.map((w) => `${d.day} ${w.label} ${w.time}`)).slice(-3);
+    const withHr = merged.flatMap((d) => d.workouts).filter((w) => w.avgHr);
+    log.push(`Cardio : ${withHr.length} séances avec FC (montre ${withHr.filter((w) => w.hrSrc === 'garmin').length}, bague ${withHr.filter((w) => w.hrSrc === 'oura').length}) · FC max retenue ${hrMax} bpm · champs Garmin : ${garminFields(acts).join(', ') || 'aucun'}`);
     log.push(`Garmin : ${garminActs} activités, ${added} ajoutées (absentes d’Oura)${recent.length ? ` · dernières : ${recent.join(', ')}` : ''}${dup.length ? ` · déjà dans Oura : ${dup.slice(-3).join(' ; ')}` : ''}`);
     await store.setGarminStatus({ ok: true, at: stamp, activities: garminActs, added, types: typeCounts(garmin) });
   } else if (garminErr) await store.setGarminStatus({ ok: false, at: stamp, error: garminErr });
@@ -72,6 +86,7 @@ export async function loadState() {
     profile: {
       weightKg: Number(process.env.PROFILE_WEIGHT_KG) || 54,
       birthYear: Number(process.env.PROFILE_BIRTH_YEAR) || 1995,
+      hrMax: (await store.getHrMax()) ?? null,
       // Objectifs du jour réglés dans Foodvisor
       food: {
         kcal: Number(process.env.TARGET_KCAL) || 1800,

@@ -43,6 +43,7 @@ const K = {
   syncLog: 'holo:syncLog',
   garminToken: 'holo:garmin:token',
   garminStatus: 'holo:garmin:status',
+  hrMax: 'holo:hrMax',
 };
 
 export const getOuraTokens = () => store().get<OuraTokens>(K.oura);
@@ -70,3 +71,5 @@ export const setGarminStatus = (s: GarminStatus) => store().set(K.garminStatus, 
 export interface LoginRecord { fails: number; windowStart: number; lockedUntil: number }
 export const getLoginRecord = (id: string) => store().get<LoginRecord>(`holo:login:${id}`);
 export const setLoginRecord = (id: string, r: LoginRecord | null, ttlSec: number) => store().set(`holo:login:${id}`, r, ttlSec);
+export const getHrMax = () => store().get<number>(K.hrMax);
+export const setHrMax = (v: number) => store().set(K.hrMax, v);
