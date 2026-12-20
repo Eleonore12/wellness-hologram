@@ -57,3 +57,16 @@ describe('Oura heart-rate request', () => {
     } finally { globalThis.fetch = orig; }
   });
 });
+
+describe('VO2 max and cardiovascular age', () => {
+  it('keeps old measurements as history without creating empty days', async () => {
+    const { normalizeOura, heartHistory, OURA_SCOPES } = await import('../lib/sources/oura');
+    expect(OURA_SCOPES).toContain('heart_health');
+    const raw: any = { dailyActivity: [{ day: '2026-12-19', steps: 8000 }], dailyReadiness: [], sleep: [], workouts: [], tags: [],
+      vo2: [{ day: '2026-11-02', vo2_max: 39.4 }, { day: '2026-12-19', vo2_max: 40.1 }], cardioAge: [{ day: '2026-12-01', vascular_age: 28 }] };
+    const days = normalizeOura(raw);
+    expect(days.map((d) => d.day)).toEqual(['2026-12-19']);
+    expect(days[0].vo2max).toBe(40.1);
+    expect(heartHistory(raw)).toEqual({ vo2: [{ day: '2026-11-02', v: 39.4 }, { day: '2026-12-19', v: 40.1 }], cva: [{ day: '2026-12-01', v: 28 }] });
+  });
+});

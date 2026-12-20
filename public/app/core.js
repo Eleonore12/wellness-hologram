@@ -106,7 +106,8 @@ const emptyDay=k=>({date:k,sleep:null,steps:0,sitMax:0,sessions:[],sauna:null,co
 /** Transforme l'état renvoyé par /api/state en journées pour le moteur. */
 function loadLive(S){
  for(const k in DAYS)delete DAYS[k];
- WEIGHT=S.profile?.weightKg||54;PT=[1.2*WEIGHT,1.6*WEIGHT];BIRTH=S.profile?.birthYear||1995;if(S.profile?.food)FT={...FT,...S.profile.food};HRMAX=S.profile?.hrMax||Math.round(208-.7*(new Date().getFullYear()-BIRTH));
+ WEIGHT=S.profile?.weightKg||54;PT=[1.2*WEIGHT,1.6*WEIGHT];BIRTH=S.profile?.birthYear||1995;if(S.profile?.food)FT={...FT,...S.profile.food};
+HRMAX=S.profile?.hrMax||Math.round(208-.7*(new Date().getFullYear()-BIRTH));
  const recs=Object.fromEntries((S.days||[]).map(r=>[r.day,r])),man=S.manual||{};
  const first=[...Object.keys(recs),...Object.keys(man)].sort()[0]||TK;
  let dt=fromKey(first<key(addD(TODAY,-120))?key(addD(TODAY,-120)):first);
@@ -126,6 +127,9 @@ function loadLive(S){
   if(m.sauna!==undefined)d.sauna=m.sauna;if(m.cold!==undefined)d.cold=m.cold;if(m.coffees)d.coffees=[...m.coffees];if(m.alcohol!=null)d.alcohol=m.alcohol;if(m.prot!==undefined)d.nut.prot=m.prot;if(m.food!==undefined)d.food=m.food;
   d.checks={...(m.checks||{})};d.times={...(m.times||{})};
   DAYS[k]=d;dt=addD(dt,1)}
+ // VO2 max et âge cardiovasculaire : historique d'un an, posé sur les jours connus
+ for(const x of S.heart?.vo2||[])if(DAYS[x.day])DAYS[x.day].vo2=x.v;
+ for(const x of S.heart?.cva||[])if(DAYS[x.day])DAYS[x.day].cva=x.v;
 }
 const demoSave=()=>{try{localStorage.setItem('holo-demo',JSON.stringify(state.edits))}catch(e){}};
 function applyDemoEdits(){try{state.edits=JSON.parse(localStorage.getItem('holo-demo')||'{}')||{}}catch(e){state.edits={}}

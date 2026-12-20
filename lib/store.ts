@@ -44,6 +44,7 @@ const K = {
   garminToken: 'holo:garmin:token',
   garminStatus: 'holo:garmin:status',
   hrMax: 'holo:hrMax',
+  heart: 'holo:heart',
 };
 
 export const getOuraTokens = () => store().get<OuraTokens>(K.oura);
@@ -73,3 +74,6 @@ export const getLoginRecord = (id: string) => store().get<LoginRecord>(`holo:log
 export const setLoginRecord = (id: string, r: LoginRecord | null, ttlSec: number) => store().set(`holo:login:${id}`, r, ttlSec);
 export const getHrMax = () => store().get<number>(K.hrMax);
 export const setHrMax = (v: number) => store().set(K.hrMax, v);
+export interface HeartHistory { vo2: { day: string; v: number }[]; cva: { day: string; v: number }[] }
+export const getHeart = async () => (await store().get<HeartHistory>(K.heart)) ?? { vo2: [], cva: [] };
+export const setHeart = (h: HeartHistory) => store().set(K.heart, h);

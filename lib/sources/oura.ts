@@ -5,7 +5,8 @@ import { statsFromSeries, type HrSample } from './hr';
 const AUTH_URL = 'https://cloud.ouraring.com/oauth/authorize';
 const TOKEN_URL = 'https://api.ouraring.com/oauth/token';
 const API = 'https://api.ouraring.com/v2/usercollection/';
-export const OURA_SCOPES = 'email personal daily heartrate workout tag session';
+// heart_health donne la VO2 max et l'âge cardiovasculaire.
+export const OURA_SCOPES = 'email personal daily heartrate workout tag session heart_health';
 
 const env = (k: string) => {
   const v = process.env[k];
@@ -77,6 +78,12 @@ export interface OuraRaw {
 
 export async function fetchOura(token: string, start: string, end: string, diag: string[] = []): Promise<OuraRaw> {
   const opt = (p: Promise<any[]>) => p.catch((e) => { diag.push(String((e as Error).message)); return [] as any[]; });
+  const heartOpt = (p: Promise<any[]>) => p.catch((e) => {
+    const m = String((e as Error).message);
+    diag.push(/erreur (401|403)/.test(m) ? 'VO2 max et âge cardio : autorisation Heart Health manquante. Coche Heart Health dans ton application Oura (developer.ouraring.com), puis Reconnecter Oura.' : m);
+    return [] as any[];
+  });
+  const yearAgo = () => new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10);
   // Vérifie d'abord que le jeton est accepté : une erreur claire vaut mieux que des listes vides.
   const me = await fetch(API + 'personal_info', { headers: { Authorization: `Bearer ${token}` } });
   if (!me.ok) throw new Error(`Oura refuse l'accès (${me.status}). Reconnecte Oura et vérifie ton abonnement.`);
@@ -88,8 +95,9 @@ export async function fetchOura(token: string, start: string, end: string, diag:
     collection(token, 'sleep', start, end),
     opt(collection(token, 'workout', start, end)),
     opt(collection(token, 'enhanced_tag', start, end)),
-    opt(collection(token, 'vO2_max', start, end)),
-    opt(collection(token, 'daily_cardiovascular_age', start, end)),
+    // VO2 max et âge cardiovasculaire changent rarement : on remonte un an, quelle que soit la fenêtre de synchro.
+    heartOpt(collection(token, 'vO2_max', yearAgo(), end)),
+    heartOpt(collection(token, 'daily_cardiovascular_age', yearAgo(), end)),
   ]);
   // Fréquence cardiaque pendant chaque séance des 30 derniers jours (une requête par séance, 4 à la fois).
   const since = Date.now() - 30 * 86400000;
@@ -197,7 +205,14 @@ export function normalizeOura(raw: OuraRaw, hrMax = 186): DailyRecord[] {
     const day = t.start_day ?? String(t.start_time ?? '').slice(0, 10);
     if (hit && day) at(day).tags.push({ kind: hit[0], time: localTime(t.start_time) ?? '12:00' });
   }
-  for (const v of raw.vo2) if (v.vo2_max != null) at(v.day).vo2max = v.vo2_max;
-  for (const c of raw.cardioAge) if (c.vascular_age != null) at(c.day).vascularAge = c.vascular_age;
+  // Seulement sur les jours déjà présents : une mesure ancienne ne doit pas créer une journée vide qui écraserait l'historique.
+  for (const v of raw.vo2) if (v.vo2_max != null && days.has(v.day)) days.get(v.day)!.vo2max = v.vo2_max;
+  for (const c of raw.cardioAge) if (c.vascular_age != null && days.has(c.day)) days.get(c.day)!.vascularAge = c.vascular_age;
   return [...days.values()].sort((a, b) => a.day.localeCompare(b.day));
 }
+
+/** Historique VO2 max et âge cardiovasculaire, tous jours confondus. */
+export const heartHistory = (raw: OuraRaw) => ({
+  vo2: raw.vo2.filter((v) => v.vo2_max != null).map((v) => ({ day: String(v.day), v: Number(v.vo2_max) })),
+  cva: raw.cardioAge.filter((c) => c.vascular_age != null).map((c) => ({ day: String(c.day), v: Number(c.vascular_age) })),
+});

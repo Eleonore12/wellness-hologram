@@ -2,7 +2,7 @@ import { garminKept, pullGarmin, typeCounts } from './garmin';
 import { garminConfigured, garminFields, keyDaysLeft } from './sources/garmin';
 import { tanaka } from './sources/hr';
 import { droppedGarmin, mergeSources, upsertDays } from './sources/merge';
-import { fetchOura, freshTokens, normalizeOura, ouraConfigured, type OuraRaw } from './sources/oura';
+import { fetchOura, freshTokens, heartHistory, normalizeOura, ouraConfigured, type OuraRaw } from './sources/oura';
 import * as store from './store';
 import type { DailyRecord } from './types';
 
@@ -43,7 +43,10 @@ export async function sync(): Promise<{ ok: boolean; log: string[]; days: number
   await store.setHrMax(hrMax);
   if (raw) {
     oura = normalizeOura(raw, hrMax);
-    log.push(`Oura : ${oura.length} jours (${ouraLine})`);
+    const h = heartHistory(raw), old = await store.getHeart();
+    const mergeH = (a: { day: string; v: number }[], b: { day: string; v: number }[]) => [...new Map([...a, ...b].map((x) => [x.day, x])).values()].sort((x, y) => x.day.localeCompare(y.day)).slice(-400);
+    await store.setHeart({ vo2: mergeH(old.vo2, h.vo2), cva: mergeH(old.cva, h.cva) });
+    log.push(`Oura : ${oura.length} jours (${ouraLine}, VO2 max ${h.vo2.length ? h.vo2[h.vo2.length - 1].v + ' le ' + h.vo2[h.vo2.length - 1].day : 'aucune'}, âge cardio ${h.cva.length ? h.cva[h.cva.length - 1].v + ' le ' + h.cva[h.cva.length - 1].day : 'aucun'})`);
   }
 
   const stamp = new Date().toISOString();
@@ -96,5 +99,6 @@ export async function loadState() {
         fib: Number(process.env.TARGET_FIBER_G) || 27,
       },
     },
+    heart: await store.getHeart(),
   };
 }
