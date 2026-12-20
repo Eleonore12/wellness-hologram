@@ -32,7 +32,7 @@ const P={
 const PN=id=>P[id].n[LG==='en'?1:0],PD=id=>P[id].d[LG==='en'?1:0];
 const CAF=90;let WEIGHT=54,PT=[1.2*WEIGHT,1.6*WEIGHT],BIRTH=1995;
 /* Objectifs du jour réglés dans Foodvisor (surchargés par le serveur) */
-let FT={kcal:1800,prot:100,carbs:205,fat:61,fib:27};
+let FT={kcal:1800,prot:106,carbs:217,fat:64,fib:29};
 let HRMAX=186; // FC max : réglée, observée en séance ou estimée selon l'âge (208 − 0,7 × âge)
 const COL={pos:'#3df2c0',neu:'#7690a6',mix:'#ffc35c',neg:'#ff5f78'};
 function setData(){const k=LG==='en'?1:0;

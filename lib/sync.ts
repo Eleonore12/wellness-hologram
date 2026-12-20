@@ -93,10 +93,10 @@ export async function loadState() {
       // Objectifs du jour réglés dans Foodvisor
       food: {
         kcal: Number(process.env.TARGET_KCAL) || 1800,
-        prot: Number(process.env.TARGET_PROTEIN_G) || 100,
-        carbs: Number(process.env.TARGET_CARBS_G) || 205,
-        fat: Number(process.env.TARGET_FAT_G) || 61,
-        fib: Number(process.env.TARGET_FIBER_G) || 27,
+        prot: Number(process.env.TARGET_PROTEIN_G) || 106,
+        carbs: Number(process.env.TARGET_CARBS_G) || 217,
+        fat: Number(process.env.TARGET_FAT_G) || 64,
+        fib: Number(process.env.TARGET_FIBER_G) || 29,
       },
     },
     heart: await store.getHeart(),
