@@ -45,3 +45,20 @@ describe('Food totals validation', () => {
     expect(r.ok && r.value.food).toBeNull();
   });
 });
+
+describe('ring re-read', () => {
+  it('keeps the page reading unless the ring adds digits or the page read nothing', async () => {
+    const { mergeRead } = await import('../public/app/foodvisor.js');
+    expect(mergeRead(19, 119)).toBe(119);
+    expect(mergeRead(94, 24)).toBe(94);
+    expect(mergeRead(undefined, 276)).toBe(276);
+    expect(mergeRead(null, 32)).toBe(32);
+    expect(mergeRead(61, NaN)).toBe(61);
+  });
+  it('finds the number inside the ring above the label', async () => {
+    const { ringBox } = await import('../public/app/foodvisor.js');
+    const b = ringBox({ x0: 196, y0: 1121, x1: 250, y1: 1146 });
+    expect(b.y).toBeLessThan(969); expect(b.y + b.h).toBeGreaterThan(998); expect(b.y + b.h).toBeLessThan(1019);
+    expect(b.x).toBeLessThan(196); expect(b.x + b.w).toBeGreaterThan(250);
+  });
+});
