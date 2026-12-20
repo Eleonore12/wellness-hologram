@@ -2,7 +2,7 @@ import { garminKept, pullGarmin, typeCounts } from './garmin';
 import { garminConfigured, garminFields, keyDaysLeft } from './sources/garmin';
 import { tanaka } from './sources/hr';
 import { droppedGarmin, mergeSources, upsertDays } from './sources/merge';
-import { fetchOura, freshTokens, normalizeOura, ouraConfigured, ouraPeakHr, type OuraRaw } from './sources/oura';
+import { fetchOura, freshTokens, normalizeOura, ouraConfigured, type OuraRaw } from './sources/oura';
 import * as store from './store';
 import type { DailyRecord } from './types';
 
@@ -36,10 +36,10 @@ export async function sync(): Promise<{ ok: boolean; log: string[]; days: number
     } catch (e) { garminErr = (e as Error).message; log.push(`Garmin : ${garminErr}`); }
   } else log.push('Garmin : pas encore configuré');
 
-  // FC max : réglée à la main, sinon la plus haute vue en séance (Oura, Garmin, historique), au moins l'estimation selon l'âge.
+  // FC max : réglée à la main (la même valeur que dans Oura, Réglages > Activité), sinon l'estimation selon l'âge.
+  // Les pics des capteurs optiques sont trop souvent des artefacts pour servir de référence.
   const age = new Date().getFullYear() - (Number(process.env.PROFILE_BIRTH_YEAR) || 1995);
-  const seen = Math.max(0, ...garmin.flatMap((d) => d.workouts.map((w) => w.maxHr ?? 0)), ...existing.flatMap((d) => (d.workouts ?? []).map((w) => w.maxHr ?? 0)), raw ? ouraPeakHr(raw) : 0);
-  const hrMax = Number(process.env.PROFILE_HR_MAX) || Math.max(tanaka(age), Math.min(seen, 215));
+  const hrMax = Number(process.env.PROFILE_HR_MAX) || tanaka(age);
   await store.setHrMax(hrMax);
   if (raw) {
     oura = normalizeOura(raw, hrMax);

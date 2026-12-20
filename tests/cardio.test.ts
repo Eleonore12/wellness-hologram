@@ -42,3 +42,18 @@ describe('session cardio from sources', () => {
     expect(d.workouts[0]).toMatchObject({ source: 'oura', avgHr: 152, maxHr: 171, te: 3.4, hrSrc: 'garmin' });
   });
 });
+
+describe('Oura heart-rate request', () => {
+  it('calls /v2/usercollection/heartrate with second-precision datetimes', async () => {
+    const { heartrate } = await import('../lib/sources/oura');
+    const urls: string[] = [];
+    const orig = globalThis.fetch;
+    globalThis.fetch = (async (u: string | URL) => { urls.push(String(u)); return new Response(JSON.stringify({ data: [{ bpm: 140, timestamp: '2026-12-19T15:15:00+00:00' }] })); }) as typeof fetch;
+    try {
+      const s = await heartrate('t', '2026-12-19T15:14:00+01:00', '2026-12-19T15:39:00+01:00');
+      expect(s).toHaveLength(1);
+      expect(urls[0]).toMatch(/^https:\/\/api\.ouraring\.com\/v2\/usercollection\/heartrate\?/);
+      expect(urls[0]).toContain('start_datetime=2026-12-19T14%3A13%3A00Z');
+    } finally { globalThis.fetch = orig; }
+  });
+});

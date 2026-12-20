@@ -103,13 +103,14 @@ export async function fetchOura(token: string, start: string, end: string, diag:
 }
 
 /** Échantillons de fréquence cardiaque Oura entre deux horodatages ISO. */
-async function heartrate(token: string, startIso: string, endIso: string): Promise<HrSample[]> {
+export async function heartrate(token: string, startIso: string, endIso: string): Promise<HrSample[]> {
   const out: HrSample[] = [];
   let next: string | null = null;
   do {
-    const u = new URL(API + 'usercollection/heartrate');
-    u.searchParams.set('start_datetime', new Date(Date.parse(startIso) - 60_000).toISOString());
-    u.searchParams.set('end_datetime', new Date(Date.parse(endIso) + 60_000).toISOString());
+    const u = new URL(API + 'heartrate');
+    const fmt = (ms: number) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
+    u.searchParams.set('start_datetime', fmt(Date.parse(startIso) - 60_000));
+    u.searchParams.set('end_datetime', fmt(Date.parse(endIso) + 60_000));
     if (next) u.searchParams.set('next_token', next);
     const res = await fetch(u, { headers: { Authorization: `Bearer ${token}` } });
     if (!res.ok) throw new Error(`heartrate ${res.status}`);
