@@ -110,3 +110,12 @@ describe('back-to-back sessions', () => {
     expect(overlaps({ ...g, source: 'oura', label: 'running', time: '07:12', minutes: 30 }, g)).toBe(true);
   });
 });
+
+describe('a run inside a ring-recorded HIIT', () => {
+  it('stays a separate session', async () => {
+    const { overlaps } = await import('../lib/sources/merge');
+    const run = { source: 'garmin' as const, kind: 'course' as const, label: 'treadmill_running', time: '12:04', minutes: 10 };
+    expect(overlaps({ source: 'oura', kind: 'hiit', label: 'HIIT', time: '12:06', minutes: 30 }, run)).toBe(false);
+    expect(overlaps({ source: 'oura', kind: 'course', label: 'running', time: '12:06', minutes: 9 }, run)).toBe(true);
+  });
+});

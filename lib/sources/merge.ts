@@ -3,15 +3,18 @@ import type { DailyRecord, Workout } from '../types';
 const toMin = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
 
 /**
- * Deux séances sont la même si elles démarrent à moins de 5 min d'écart, ou si elles se chevauchent
- * sur au moins la moitié de la plus courte. Deux séances enchaînées (un run de 10 min puis un HIIT)
- * restent donc distinctes, même si elles démarrent à quelques minutes l'une de l'autre.
+ * Deux séances sont la même :
+ * - de même type (ou l'une non classée) : si elles démarrent à moins de 5 min d'écart ou se chevauchent
+ *   sur au moins la moitié de la plus courte ;
+ * - de types différents (un run et un HIIT) : seulement si elles se chevauchent sur 80 % de la plus longue.
+ *   Un run de 10 min fait pendant une séance HIIT enregistrée sur la bague reste donc une séance à part.
  */
 export const overlaps = (a: Workout, b: Workout) => {
   const as = toMin(a.time), bs = toMin(b.time);
-  if (Math.abs(as - bs) < 5) return true;
   const shared = Math.min(as + a.minutes, bs + b.minutes) - Math.max(as, bs);
-  return shared > 0 && shared >= 0.5 * Math.max(1, Math.min(a.minutes, b.minutes));
+  const sameKind = a.kind === b.kind || a.kind === 'other' || b.kind === 'other';
+  if (sameKind) return Math.abs(as - bs) < 5 || (shared > 0 && shared >= 0.5 * Math.max(1, Math.min(a.minutes, b.minutes)));
+  return shared > 0 && shared >= 0.8 * Math.max(a.minutes, b.minutes);
 };
 
 /** Séances Garmin écartées parce qu'Oura les a déjà, pour le journal de synchro. */
