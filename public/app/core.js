@@ -64,6 +64,8 @@ const P_=()=>LG==='en'?'%':' %';
 const TODAY=new Date();TODAY.setHours(0,0,0,0);
 const TK=key(TODAY);
 const DAYS={};let MODE='demo',LIVE=null;
+/* Bilan sanguin : bilans enregistrés, et état de la vue Bilan (ouverte ? organe visé ?) lu par la scène 3D. */
+let LABS=[],BIL={on:false,focus:null};
 /* Cardio simulé pour la démo : FC moyenne, max et minutes par zone selon le type de séance */
 function demoHr(s,r){const p={muscu:[.62,.82,[.25,.35,.25,.12,.03]],hiit:[.8,.96,[.1,.15,.2,.33,.22]],course:[.8,.92,[.05,.15,.45,.3,.05]],cardio:[.7,.85,[.1,.4,.4,.1,0]]}[s.type];if(!p)return{};
  const j=.95+r()*.1;return{avgHr:Math.round(HRMAX*p[0]*j),maxHr:Math.round(HRMAX*p[1]*j),zones:p[2].map(x=>Math.round(x*s.min*j*10)/10),src:s.type==='course'?'garmin':'oura',hrSrc:s.type==='course'?'garmin':'oura',te:s.type==='course'?Math.round((2.6+r())*10)/10:undefined}}
@@ -104,7 +106,7 @@ let state={cur:TK,edits:{}};
 const bedOf=d=>(d&&d.sleep&&d.sleep.bed)||'23:30';
 const emptyDay=k=>({date:k,sleep:null,steps:0,sitMax:0,sessions:[],sauna:null,cold:null,coffees:[],alcohol:0,nut:{prot:null,fiber:null,ultra:false,late:false},food:null,checks:{},times:{},vo2:null,cva:null,real:false});
 /** Transforme l'état renvoyé par /api/state en journées pour le moteur. */
-function loadLive(S){
+function loadLive(S){LABS=Array.isArray(S.labs)?S.labs:[];
  for(const k in DAYS)delete DAYS[k];
  WEIGHT=S.profile?.weightKg||54;PT=[1.2*WEIGHT,1.6*WEIGHT];BIRTH=S.profile?.birthYear||1995;if(S.profile?.food)FT={...FT,...S.profile.food};
 HRMAX=S.profile?.hrMax||Math.round(208-.7*(new Date().getFullYear()-BIRTH));

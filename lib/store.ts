@@ -1,5 +1,6 @@
 import { Redis } from '@upstash/redis';
 import type { DailyRecord, ManualDay, OuraTokens } from './types';
+import type { LabPanel } from './labs';
 
 /**
  * Stockage clé-valeur. Upstash Redis en production ; en mémoire si KV_REST_API_URL /
@@ -45,6 +46,7 @@ const K = {
   garminStatus: 'holo:garmin:status',
   hrMax: 'holo:hrMax',
   heart: 'holo:heart',
+  labs: 'holo:labs',
 };
 
 export const getOuraTokens = () => store().get<OuraTokens>(K.oura);
@@ -77,3 +79,6 @@ export const setHrMax = (v: number) => store().set(K.hrMax, v);
 export interface HeartHistory { vo2: { day: string; v: number }[]; cva: { day: string; v: number }[] }
 export const getHeart = async () => (await store().get<HeartHistory>(K.heart)) ?? { vo2: [], cva: [] };
 export const setHeart = (h: HeartHistory) => store().set(K.heart, h);
+
+export const getLabs = async () => (await store().get<LabPanel[]>(K.labs)) ?? [];
+export const setLabs = (l: LabPanel[]) => store().set(K.labs, l);

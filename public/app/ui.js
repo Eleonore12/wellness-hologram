@@ -76,6 +76,7 @@ function drawVo2(){const sv=$('vo2c'),w=sv.clientWidth,h=200,pl=34,pr=8,pt=10,pb
  sv.setAttribute('viewBox',`0 0 ${w} ${h}`);sv.innerHTML=s}
 let vro=null;
 function renderProg(){
+ renderBilBox();
  VO=vo2Series()||[];const vv=VO.filter(x=>x!=null);
  $('vo2').innerHTML=vv.length?`<b>${fr(vv[vv.length-1],1)}</b><span>ml/kg/min</span>${vv.length>1?`<em>${vv[vv.length-1]-vv[0]>=0?'+':'−'}${fr(Math.abs(vv[vv.length-1]-vv[0]),1)} ${T('sur la période','over the period')}</em>`:''}`:`<span>${T('Pas encore de VO2 max reçue d’Oura. Si l’app Oura en affiche une, vérifie le journal de synchro : il faut l’autorisation Heart Health.','No VO2 max received from Oura yet. If the Oura app shows one, check the sync log: the Heart Health permission is needed.')}</span>`;
  {const age=TODAY.getFullYear()-BIRTH,c=MODE==='live'?Object.values(DAYS).map(d=>d.cva).filter(x=>x!=null).pop():29;
@@ -146,10 +147,11 @@ function hot(){}
 
 /* ---------- 3D ---------- */
 const stage=$('stage'),cv=$('gl'),ov=$('ov'),labs=$('labs');
+let camZ=7,camLy=.02,holoResize=null;
 let R=null,scene,cam,root,organs=[],mats={},anchors={},shellMat,t0=performance.now();
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const ANCH={cer:[0,1.66,.12],coe:[.05,.9,.13],res:[-.15,1.0,.09],mus:[.155,-.5,.13],os:[-.16,-.62,.03],met:[-.1,.68,.12],int:[.03,.25,.1],imm:[.29,1.02,.02],ner:[0,.1,-.08],hor:[0,1.3,.08]};
-function colorOrgans(){if(!R)return;const rel=new Set();
+const ANCH={cer:[0,1.66,.12],coe:[.05,.9,.13],res:[-.15,1.0,.09],mus:[.155,-.5,.13],os:[-.16,-.62,.03],met:[-.1,.68,.12],int:[.03,.25,.1],imm:[.29,1.02,.02],ner:[0,.1,-.08],hor:[0,1.3,.08],rei:[.09,.52,-.07]};
+function colorOrgans(){if(!R)return;if(BIL.on){bilColors(mats);return}const rel=new Set();
  if(sel.t==='a'){const a=A.find(x=>x.id===sel.id);a&&a.im.forEach(i=>rel.add(i.sys))}else rel.add(sel.id);
  for(const id in mats){const m=mats[id];m.uniforms.uC.value.set(COL[ST[id].st]);m.uniforms.uI.value=rel.has(id)?1.25:rel.size?.32:.7}}
 function initGL(){
@@ -256,15 +258,20 @@ function initGL(){
  cv.addEventListener('pointerup',e=>{if(drag&&!drag.moved)pick(e);drag=null;cv.style.cursor='grab'});
  cv.addEventListener('pointercancel',()=>{drag=null});
  const ray=new THREE.Raycaster(),mv=new THREE.Vector2();
- function pick(e){const r=cv.getBoundingClientRect();mv.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(mv,cam);const h=ray.intersectObjects(organs)[0];if(h)select({t:'s',id:h.object.userData.sys})}
- const resize=()=>{const w=cv.clientWidth,h=cv.clientHeight;R.setSize(w,h,false);const side=matchMedia('(min-width:760px)').matches,rw=side?$('rail').offsetWidth+14:0,fw=w-rw;cam.aspect=w/h;const half=Math.tan(16*Math.PI/180),z=Math.max(7,1.55/((side?.62:.8)*fw/h)/2/half);cam.position.set(0,.05,z);cam.lookAt(0,.02,0);cam.updateProjectionMatrix();scene.position.x=(rw/2)/(h/(2*z*half))};
- const ro=new ResizeObserver(resize);ro.observe(cv);resize();
+ function pick(e){const r=cv.getBoundingClientRect();mv.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(mv,cam);const h=ray.intersectObjects(organs)[0];if(BIL.on){bilPick(h?h.object.userData.sys:null);return}if(h)select({t:'s',id:h.object.userData.sys})}
+ const resize=()=>{const w=cv.clientWidth,h=cv.clientHeight;R.setSize(w,h,false);const side=matchMedia('(min-width:760px)').matches,rw=side&&!BIL.on?$('rail').offsetWidth+14:0,fw=w-rw;cam.aspect=w/h;const half=Math.tan(16*Math.PI/180),z=Math.max(7,1.55/((side&&!BIL.on?.62:.8)*fw/h)/2/half);camZ=z;if(!BIL.on){cam.position.set(0,.05,z);camLy=.02;cam.lookAt(0,.02,0)}cam.updateProjectionMatrix();scene.position.x=(rw/2)/(h/(2*z*half))};
+ const ro=new ResizeObserver(resize);ro.observe(cv);resize();holoResize=resize;
  const tmp=new THREE.Vector3();
  function frame(now){const t=(now-t0)/1000;
-  if(!drag&&!reduce)rotY+=.0025;root.rotation.y=rotY;
+  const foc=BIL.on&&BIL.focus&&anchors[BIL.focus]?BIL.focus:null,k=reduce?1:.09;
+  if(foc){const tg=Math.round(rotY/6.2832)*6.2832;if(!drag)rotY+=(tg-rotY)*k}else if(!drag&&!reduce)rotY+=.0025;root.rotation.y=rotY;
+  // Vue Bilan : la caméra s'approche de l'organe visé, puis revient au corps entier.
+  if(BIL.on||Math.abs(cam.position.z-camZ)>.01){let tx=0,ty=.05,tz=camZ,ly=.02;
+   if(foc){tmp.copy(anchors[foc]);root.updateMatrixWorld();root.localToWorld(tmp);tx=tmp.x;ty=tmp.y;ly=tmp.y;tz=Math.min(camZ,2.9)}
+   cam.position.x+=(tx-cam.position.x)*k;cam.position.y+=(ty-cam.position.y)*k;cam.position.z+=(tz-cam.position.z)*k;camLy+=(ly-camLy)*k;cam.lookAt(cam.position.x,camLy,0)}
   shellMat.uniforms.uT.value=t;
   if(!reduce){const d=DAYS[state.cur],bpm=((d&&d.sleep&&d.sleep.rhr)||58)/60,p=1+.05*Math.pow(Math.max(0,Math.sin(t*bpm*Math.PI*2)),6);organs.forEach(o=>{if(o.userData.heart)o.scale.setScalar(p)});plat.userData.arc.rotation.z=t*.4;pts.rotation.y=t*.03}
-  R.render(scene,cam);drawLines(tmp);requestAnimationFrame(frame)}
+  R.render(scene,cam);if(BIL.on){if(ov.innerHTML)ov.innerHTML='';bilDraw(tmp)}else drawLines(tmp);requestAnimationFrame(frame)}
  requestAnimationFrame(frame);
 }
 function proj(id,tmp){tmp.copy(anchors[id]);root.localToWorld(tmp);tmp.project(cam);return[(tmp.x+1)/2*cv.clientWidth,(1-tmp.y)/2*cv.clientHeight]}
