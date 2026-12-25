@@ -284,22 +284,31 @@ function drawLines(tmp){
  const cx=(tmp.x+1)/2*W,reach=(side?.5:.4)*ppu,rail=side?$('rail').getBoundingClientRect().right-stage.getBoundingClientRect().left+16:8;
  const pts=[...items].map(([id,m])=>{const[x,y]=proj(id,tmp);return{id,x,y,...m}});
  // Côté : celui où se trouve l'organe ; au centre, on équilibre les deux colonnes.
- const cols={l:[],r:[]},key=sel.t+sel.id;if(labSide.key!==key)labSide={key};
+ const cols={l:[],r:[]},key=sel.t+sel.id,fresh=labSide.key!==key;if(fresh)labSide={key};
  // Une étiquette garde son côté pendant que le corps tourne ; elle n'en change que si l'organe passe franchement de l'autre côté.
  pts.sort((a,b)=>Math.abs(b.x-cx)-Math.abs(a.x-cx)).forEach(p=>{const d=p.x-cx,was=labSide[p.id];let k=was;
   if(!was)k=Math.abs(d)>10?(d>0?'r':'l'):(cols.r.length<=cols.l.length?'r':'l');else if(was==='r'&&d<-30)k='l';else if(was==='l'&&d>30)k='r';
   labSide[p.id]=k;cols[k].push(p)});
- let h='';const gap=side?50:46,top=side?122:24,bot=H-(side?40:(H-($('tl').getBoundingClientRect().top-stage.getBoundingClientRect().top))+12);
- for(const k of['l','r']){const c=cols[k].sort((a,b)=>a.y-b.y);c.forEach((p,j)=>{p.ly=Math.max(p.y-(side?18:26),top,j?c[j-1].ly+gap:-1e9)});
-  for(let j=c.length-1;j>=0;j--){const lim=j===c.length-1?bot:c[j+1].ly-gap;if(c[j].ly>lim)c[j].ly=lim}
-  const edge=k==='r'?Math.min(W-8-(side?150:118),cx+reach):Math.max(rail+(side?150:118),cx-reach);
-  c.forEach(p=>{p.k=k;p.lx=edge;const col=COL[p.st],ex=k==='r'?Math.min(edge-14,Math.max(p.x+10,edge-34)):Math.max(edge+14,Math.min(p.x-10,edge+34));
-   h+=`<path d="M${p.x.toFixed(1)},${p.y.toFixed(1)} L${ex.toFixed(1)},${p.ly.toFixed(1)} L${edge.toFixed(1)},${p.ly.toFixed(1)}" fill="none" stroke="${col}" stroke-width="1" stroke-linejoin="round" opacity=".7" vector-effect="non-scaling-stroke"/><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="6.5" fill="${col}" opacity=".16"/><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="2.5" fill="${col}"/>`})}
- ov.innerHTML=h;
+ // À la première pose, on rééquilibre : une colonne ne porte pas deux étiquettes de plus que l'autre.
+ if(fresh)for(;;){const big=cols.l.length>cols.r.length?'l':'r',sm=big==='l'?'r':'l';if(cols[big].length-cols[sm].length<2)break;
+  const m=cols[big].reduce((a,b)=>Math.abs(b.x-cx)<Math.abs(a.x-cx)?b:a);cols[big].splice(cols[big].indexOf(m),1);cols[sm].push(m);labSide[m.id]=sm}
+ for(const k of['l','r'])cols[k].forEach(p=>p.k=k);
  const all=[...cols.l,...cols.r];
  while(labPool.length<all.length){const e=document.createElement('button');e.type='button';e.className='lab';e.innerHTML='<b></b><span></span>';labs.appendChild(e);labPool.push(e)}
- labPool.forEach((e,j)=>{if(j>=all.length){e.style.display='none';return}const p=all[j];e.style.display='';e.style.left=p.lx+'px';e.style.top=p.ly+'px';e.className='lab '+p.st+' '+p.k;e.dataset.lsys=p.id;
-  const[b,sp]=e.children;if(b.textContent!==SN[p.id])b.textContent=SN[p.id];if(sp.textContent!==p.sub)sp.textContent=p.sub})}
+ // Texte d'abord, puis hauteur réelle de chaque étiquette (mesurée seulement quand son texte ou la largeur change).
+ labPool.forEach((e,j)=>{if(j>=all.length){e.style.display='none';return}const p=all[j],[b,sp]=e.children,cls='lab '+p.st+' '+p.k;let ch=e.style.display==='none'||e._w!==W;
+  e.style.display='';if(e.className!==cls)e.className=cls;e.dataset.lsys=p.id;if(b.textContent!==SN[p.id]){b.textContent=SN[p.id];ch=true}if(sp.textContent!==p.sub){sp.textContent=p.sub;ch=true}
+  if(ch||!e._h){e._h=e.offsetHeight;e._w=W}p.h=e._h;p.el=e});
+ let h='';const sp=6,top=side?122:24,bot=H-(side?40:(H-($('tl').getBoundingClientRect().top-stage.getBoundingClientRect().top))+12);
+ for(const k of['l','r']){const c=cols[k].sort((a,b)=>a.y-b.y);
+  // Les étiquettes s'empilent sans jamais se toucher : l'écart tient compte de la hauteur de chacune.
+  c.forEach((p,j)=>{p.ly=Math.max(p.y-(side?18:26),top+p.h/2,j?c[j-1].ly+(c[j-1].h+p.h)/2+sp:-1e9)});
+  for(let j=c.length-1;j>=0;j--){const lim=j===c.length-1?bot-c[j].h/2:c[j+1].ly-(c[j+1].h+c[j].h)/2-sp;if(c[j].ly>lim)c[j].ly=lim}
+  const edge=k==='r'?Math.min(W-8-(side?150:118),cx+reach):Math.max(rail+(side?150:118),cx-reach);
+  c.forEach(p=>{p.lx=edge;const col=COL[p.st],ex=k==='r'?Math.min(edge-14,Math.max(p.x+10,edge-34)):Math.max(edge+14,Math.min(p.x-10,edge+34));
+   p.el.style.left=edge+'px';p.el.style.top=p.ly+'px';
+   h+=`<path d="M${p.x.toFixed(1)},${p.y.toFixed(1)} L${ex.toFixed(1)},${p.ly.toFixed(1)} L${edge.toFixed(1)},${p.ly.toFixed(1)}" fill="none" stroke="${col}" stroke-width="1" stroke-linejoin="round" opacity=".7" vector-effect="non-scaling-stroke"/><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="6.5" fill="${col}" opacity=".16"/><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="2.5" fill="${col}"/>`})}
+ ov.innerHTML=h}
 
 
 /* ---------- thème « Verre » : verdict, bento, couleurs ---------- */
