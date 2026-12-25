@@ -98,7 +98,7 @@ function bilDraw(tmp){const box=$('bilLabs'),ovb=$('bilOv');if(BIL.focus||!box.c
  for(const el of box.children){const[x,y]=proj(el.dataset.bgo,tmp);cols[el.classList.contains('l')?'l':'r'].push({el,x,y})}
  let h='';for(const k of['l','r']){const c=cols[k].sort((a,b)=>a.y-b.y);c.forEach((p,j)=>{p.ly=Math.max(p.y,30,j?c[j-1].ly+62:-1e9)});
   for(let j=c.length-1;j>=0;j--){const lim=j===c.length-1?H-30:c[j+1].ly-62;if(c[j].ly>lim)c[j].ly=lim}
-  const edge=k==='l'?136:W-136;c.forEach(p=>{p.el.style.top=p.ly+'px';const col=p.el.classList.contains('mix')?COL.mix:COL.pos,ex=k==='l'?edge+16:edge-16;
+  if(bilDraw.w!==W||!bilDraw.lw){bilDraw.w=W;bilDraw.lw=box.firstElementChild.offsetWidth+8}const lw=bilDraw.lw,edge=k==='l'?lw:W-lw;c.forEach(p=>{p.el.style.top=p.ly+'px';const col=p.el.classList.contains('mix')?COL.mix:COL.pos,ex=k==='l'?edge+16:edge-16;
    h+=`<path d="M${p.x.toFixed(1)},${p.y.toFixed(1)} L${ex},${p.ly.toFixed(1)} L${edge},${p.ly.toFixed(1)}" fill="none" stroke="${col}" stroke-width="1" opacity=".7"/><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="6.5" fill="${col}" opacity=".16"/><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="2.5" fill="${col}"/>`})}
  ovb.innerHTML=h}
 
