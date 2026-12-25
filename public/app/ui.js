@@ -19,7 +19,7 @@ function renderTimeline(){
  if(matchMedia('(max-width:759px)').matches){const b=tl.querySelector('[aria-pressed=true]');if(b)tl.scrollLeft=b.parentNode.offsetLeft-tl.clientWidth/2+b.parentNode.offsetWidth/2}}
 function renderSys(){$('sys').innerHTML=SYS.map(s=>`<button class="${ST[s.id].st}" data-s="${s.id}" aria-pressed="${sel.t==='s'&&sel.id===s.id}"><b>${esc(s.n)}</b><s></s><small>${STL[ST[s.id].st]}</small></button>`).join('')}
 const vLab=v=>v>1?T('Très positif','Very positive'):v>0?T('Positif','Positive'):v<-1?T('Très négatif','Very negative'):v<0?T('Négatif','Negative'):T('Neutre','Neutral');
-const impLi=(i,lab,btn)=>`<li class="${stOf(i.v)}">${btn?`<button data-a="${btn}">`:''}${swatch(i)}<div class="t"><b>${esc(lab)}</b><em>${vLab(i.v)}</em></div><p>${esc(i.text)}</p><div class="meta"><span>${i.kind==='Mesuré'?T('Mesuré par Oura','Measured by Oura'):i.kind==='Garmin'?T('Mesuré par ta montre Garmin','Measured by your Garmin watch'):i.kind==='Foodvisor'?T('D’après ton journal Foodvisor','From your Foodvisor log'):T('Attendu selon la littérature','Expected from the literature')}</span>${evM(i.grade)}<span>${T('Preuve','Evidence')} ${i.grade}</span>${i.ref?refA(i.ref):''}</div>${btn?'</button>':''}</li>`;
+const impLi=(i,lab,btn)=>`<li class="${stOf(i.v)}" data-sys="${i.sys}">${btn?`<button data-a="${btn}">`:''}${swatch(i)}<div class="t"><b>${esc(lab)}</b><em>${vLab(i.v)}</em></div><p>${esc(i.text)}</p><div class="meta"><span>${i.kind==='Mesuré'?T('Mesuré par Oura','Measured by Oura'):i.kind==='Garmin'?T('Mesuré par ta montre Garmin','Measured by your Garmin watch'):i.kind==='Foodvisor'?T('D’après ton journal Foodvisor','From your Foodvisor log'):T('Attendu selon la littérature','Expected from the literature')}</span>${evM(i.grade)}<span>${T('Preuve','Evidence')} ${i.grade}</span>${i.ref?refA(i.ref):''}</div>${btn?'</button>':''}</li>`;
 function renderCard(){
  const d=DAYS[state.cur];let h='';
  if(sel.t==='a'){const a=A.find(x=>x.id===sel.id)||A[0];if(!a)return;sel.id=a.id;
@@ -103,7 +103,7 @@ function renderAll(){
  const d=DAYS[state.cur];A=actions(d);ST=sysStates(A);
  if(sel.t==='a'&&!A.some(a=>a.id===sel.id))sel={t:'a',id:A.find(a=>a.id==='sauna')?'sauna':A[0].id};
  renderTimeline();renderHeader();renderSys();renderCard();renderChecklist();renderNutrients();renderCal();renderLog();renderPlan();renderSettings();renderVerdict();renderBento();
- if(typeof labPool!=='undefined')labPool.forEach(e=>e.textContent='');
+ if(typeof labPool!=='undefined')labPool.forEach(e=>e.innerHTML='<b></b><span></span>');
  colorOrgans();hot()}
 /* Heure proposée pour un nouveau café : maintenant si c'est aujourd'hui, sinon 2 h après le précédent (08:00 pour le premier). Toujours modifiable. */
 function coffeeDefault(d){const r5=m=>{m=Math.min(23*60+55,Math.round(m/5)*5);return pad(Math.floor(m/60))+':'+pad(m%60)};
@@ -115,6 +115,10 @@ document.addEventListener('change',e=>{const el=e.target;if(el.matches&&el.match
 document.addEventListener('input',e=>{const el=e.target;if(el.matches&&el.matches('[data-cf]'))el.dataset.dirty='1'});
 document.addEventListener('focusout',e=>{const el=e.target;if(el.matches&&el.matches('[data-cf]'))commitCoffee(el)});
 document.addEventListener('keydown',e=>{const el=e.target;if(e.key==='Enter'&&el.matches&&el.matches('[data-cf]')){e.preventDefault();el.blur()}});
+/** Depuis une étiquette de l'hologramme : ouvre le panneau de détail sur la ligne du système touché et la met en évidence. */
+function focusCard(sys){const card=$('card');card.querySelectorAll('.hl').forEach(e=>e.classList.remove('hl'));
+ const el=(sel.t==='a'&&card.querySelector(`.imp li[data-sys="${sys}"]`))||card.querySelector('.ph');if(!el)return;
+ el.classList.add('hl');el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'})}
 function select(s){sel=s;renderTimeline();renderSys();renderCard();colorOrgans()}
 function setDay(k){state.cur=k;const d=fromKey(k);calM=new Date(d.getFullYear(),d.getMonth(),1);if(d>weekEnd||d<=addD(weekEnd,-7))weekEnd=addD(d,3)>TODAY?TODAY:addD(d,3);renderAll()}
 function edit(fn){const d=DAYS[state.cur];fn(d);
@@ -271,6 +275,7 @@ function proj(id,tmp){tmp.copy(anchors[id]);root.localToWorld(tmp);tmp.project(c
 let labPool=[],labSide={};
 /* Repères d'organes : un point d'ancrage sur l'organe, un filet d'1 px coudé, une étiquette dans la marge.
    Les étiquettes se rangent en colonne de chaque côté du corps et ne se chevauchent jamais. */
+labs.addEventListener('click',e=>{const b=e.target.closest('.lab');if(b&&b.dataset.lsys)focusCard(b.dataset.lsys)});
 function drawLines(tmp){
  const side=matchMedia('(min-width:760px)').matches,W=cv.clientWidth,H=cv.clientHeight,items=new Map();
  if(sel.t==='a'){const a=A.find(x=>x.id===sel.id);if(a)a.im.forEach(i=>{if(!items.has(i.sys))items.set(i.sys,{st:stOf(i.v),sub:(i.v>0?T('Favorable','Beneficial'):i.v<0?T('Défavorable','Adverse'):T('Neutre','Neutral'))+' · '+(i.kind==='Attendu'?T('attendu','expected'):T('mesuré','measured'))})})}
@@ -292,8 +297,8 @@ function drawLines(tmp){
    h+=`<path d="M${p.x.toFixed(1)},${p.y.toFixed(1)} L${ex.toFixed(1)},${p.ly.toFixed(1)} L${edge.toFixed(1)},${p.ly.toFixed(1)}" fill="none" stroke="${col}" stroke-width="1" stroke-linejoin="round" opacity=".7" vector-effect="non-scaling-stroke"/><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="6.5" fill="${col}" opacity=".16"/><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="2.5" fill="${col}"/>`})}
  ov.innerHTML=h;
  const all=[...cols.l,...cols.r];
- while(labPool.length<all.length){const e=document.createElement('div');e.className='lab';e.innerHTML='<b></b><span></span>';labs.appendChild(e);labPool.push(e)}
- labPool.forEach((e,j)=>{if(j>=all.length){e.style.display='none';return}const p=all[j];e.style.display='';e.style.left=p.lx+'px';e.style.top=p.ly+'px';e.className='lab '+p.st+' '+p.k;
+ while(labPool.length<all.length){const e=document.createElement('button');e.type='button';e.className='lab';e.innerHTML='<b></b><span></span>';labs.appendChild(e);labPool.push(e)}
+ labPool.forEach((e,j)=>{if(j>=all.length){e.style.display='none';return}const p=all[j];e.style.display='';e.style.left=p.lx+'px';e.style.top=p.ly+'px';e.className='lab '+p.st+' '+p.k;e.dataset.lsys=p.id;
   const[b,sp]=e.children;if(b.textContent!==SN[p.id])b.textContent=SN[p.id];if(sp.textContent!==p.sub)sp.textContent=p.sub})}
 
 
