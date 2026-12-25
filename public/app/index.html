@@ -171,7 +171,10 @@ nav.tabs a:hover{color:var(--ink)}nav.tabs a.on{color:var(--ink);border-color:va
 .stage{position:relative;height:clamp(600px,calc(100vh - 150px),820px);border-radius:24px;overflow:hidden;background:radial-gradient(60% 55% at 62% 44%,#0d2a44 0%,#07172a 46%,#040b14 100%);border:1px solid var(--hair);box-shadow:var(--sh)}
 #gl{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}
 #ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
-.lab{position:absolute;z-index:5;pointer-events:none;font-size:13px;font-weight:500;padding:4px 10px;border-radius:8px;background:rgba(4,11,20,.82);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 55%,transparent);white-space:nowrap;transform:translate(-50%,-160%)}
+.lab{position:absolute;z-index:5;pointer-events:none;display:grid;gap:1px;max-width:150px;padding:6px 10px 7px;border-radius:8px;background:rgba(9,18,30,.66);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:inset 0 0 0 1px rgba(220,242,255,.14);line-height:1.25}
+.lab.r{transform:translate(0,-50%)}.lab.l{transform:translate(-100%,-50%);text-align:right}
+.lab b{font-size:12.5px;font-weight:600;color:#e7f6ff}.lab span{font-size:11px;color:var(--c);letter-spacing:.01em}
+@media (max-width:759px){.lab{max-width:118px;padding:5px 8px 6px}.lab b{font-size:12px}.lab span{font-size:10.5px}}
 .rail{position:absolute;z-index:4;left:14px;top:14px;bottom:14px;width:268px;display:flex;flex-direction:column;background:linear-gradient(180deg,rgba(7,17,27,.9),rgba(7,17,27,.72));backdrop-filter:blur(8px);border:1px solid var(--hair);border-radius:18px;overflow:hidden}
 .rail h2{font-size:15px;font-weight:600;color:var(--mute);padding:14px 16px 8px;display:flex;justify-content:space-between}
 .rail h2 #rcount{font:400 13px var(--mono);color:var(--dim)}

@@ -268,22 +268,33 @@ function initGL(){
  requestAnimationFrame(frame);
 }
 function proj(id,tmp){tmp.copy(anchors[id]);root.localToWorld(tmp);tmp.project(cam);return[(tmp.x+1)/2*cv.clientWidth,(1-tmp.y)/2*cv.clientHeight]}
-let labPool=[];
+let labPool=[],labSide={};
+/* Repères d'organes : un point d'ancrage sur l'organe, un filet d'1 px coudé, une étiquette dans la marge.
+   Les étiquettes se rangent en colonne de chaque côté du corps et ne se chevauchent jamais. */
 function drawLines(tmp){
- const sr=stage.getBoundingClientRect(),L=[],side=matchMedia('(min-width:760px)').matches;
- const nodePt=id=>{const el=stage.querySelector(`.tl button[data-a="${id}"] .node`);if(!el)return null;const r=el.getBoundingClientRect(),tr=$('tl').getBoundingClientRect();
-  if(side&&(r.top<tr.top-2||r.bottom>tr.bottom+2))return null;if(!side&&(r.left<tr.left-2||r.right>tr.right+2))return null;return[r.left-sr.left+r.width/2,r.top-sr.top+r.height/2]};
- if(sel.t==='a'){const a=A.find(x=>x.id===sel.id),c=a&&nodePt(a.id);if(c)a.im.forEach(i=>L.push([c,i.sys,i]))}
- else A.forEach(a=>a.im.forEach(i=>{if(i.sys===sel.id){const c=nodePt(a.id);if(c)L.push([c,i.sys,i])}}));
- let h='';const seen=new Set();
- L.forEach(([c,sys,i])=>{const[ax,ay]=proj(sys,tmp),col=COL[stOf(i.v)];
-  const d=side?`M${c[0]},${c[1]} C${c[0]+(ax-c[0])*.55},${c[1]} ${ax-(ax-c[0])*.35},${ay} ${ax},${ay}`:`M${c[0]},${c[1]} C${c[0]},${c[1]+(ay-c[1])*.55} ${ax},${ay-(ay-c[1])*.35} ${ax},${ay}`;
-  h+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="${i.kind!=='Attendu'?1.8:1.4}" ${i.kind!=='Attendu'?'':'stroke-dasharray="5 4"'} stroke-linecap="round" opacity=".85"/><circle cx="${ax}" cy="${ay}" r="3.5" fill="${col}"/><circle cx="${ax}" cy="${ay}" r="9" fill="none" stroke="${col}" stroke-width="1" opacity=".45"/>`;seen.add(sys)});
+ const side=matchMedia('(min-width:760px)').matches,W=cv.clientWidth,H=cv.clientHeight,items=new Map();
+ if(sel.t==='a'){const a=A.find(x=>x.id===sel.id);if(a)a.im.forEach(i=>{if(!items.has(i.sys))items.set(i.sys,{st:stOf(i.v),sub:(i.v>0?T('Favorable','Beneficial'):i.v<0?T('Défavorable','Adverse'):T('Neutre','Neutral'))+' · '+(i.kind==='Attendu'?T('attendu','expected'):T('mesuré','measured'))})})}
+ else if(ST[sel.id]){let n=0;A.forEach(a=>a.im.forEach(i=>{if(i.sys===sel.id)n++}));items.set(sel.id,{st:ST[sel.id].st,sub:STL[ST[sel.id].st]+' · '+n+' '+(n>1?'actions':'action')})}
+ root.getWorldPosition(tmp);const half=Math.tan(16*Math.PI/180),ppu=H/(2*cam.position.z*half);tmp.project(cam);
+ const cx=(tmp.x+1)/2*W,reach=(side?.5:.4)*ppu,rail=side?$('rail').getBoundingClientRect().right-stage.getBoundingClientRect().left+16:8;
+ const pts=[...items].map(([id,m])=>{const[x,y]=proj(id,tmp);return{id,x,y,...m}});
+ // Côté : celui où se trouve l'organe ; au centre, on équilibre les deux colonnes.
+ const cols={l:[],r:[]},key=sel.t+sel.id;if(labSide.key!==key)labSide={key};
+ // Une étiquette garde son côté pendant que le corps tourne ; elle n'en change que si l'organe passe franchement de l'autre côté.
+ pts.sort((a,b)=>Math.abs(b.x-cx)-Math.abs(a.x-cx)).forEach(p=>{const d=p.x-cx,was=labSide[p.id];let k=was;
+  if(!was)k=Math.abs(d)>10?(d>0?'r':'l'):(cols.r.length<=cols.l.length?'r':'l');else if(was==='r'&&d<-30)k='l';else if(was==='l'&&d>30)k='r';
+  labSide[p.id]=k;cols[k].push(p)});
+ let h='';const gap=side?50:46,top=side?122:24,bot=H-(side?40:(H-($('tl').getBoundingClientRect().top-stage.getBoundingClientRect().top))+12);
+ for(const k of['l','r']){const c=cols[k].sort((a,b)=>a.y-b.y);c.forEach((p,j)=>{p.ly=Math.max(p.y-(side?18:26),top,j?c[j-1].ly+gap:-1e9)});
+  for(let j=c.length-1;j>=0;j--){const lim=j===c.length-1?bot:c[j+1].ly-gap;if(c[j].ly>lim)c[j].ly=lim}
+  const edge=k==='r'?Math.min(W-8-(side?150:118),cx+reach):Math.max(rail+(side?150:118),cx-reach);
+  c.forEach(p=>{p.k=k;p.lx=edge;const col=COL[p.st],ex=k==='r'?Math.min(edge-14,Math.max(p.x+10,edge-34)):Math.max(edge+14,Math.min(p.x-10,edge+34));
+   h+=`<path d="M${p.x.toFixed(1)},${p.y.toFixed(1)} L${ex.toFixed(1)},${p.ly.toFixed(1)} L${edge.toFixed(1)},${p.ly.toFixed(1)}" fill="none" stroke="${col}" stroke-width="1" stroke-linejoin="round" opacity=".7" vector-effect="non-scaling-stroke"/><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="6.5" fill="${col}" opacity=".16"/><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="2.5" fill="${col}"/>`})}
  ov.innerHTML=h;
- const pos=[...seen].map(id=>{const[x,y]=proj(id,tmp);return{id,x,y}}).sort((a,b)=>a.y-b.y),placed=[];
- pos.forEach(p=>{for(const q of placed)if(Math.abs(p.y-q.y)<26&&Math.abs(p.x-q.x)<160)p.y=q.y+26;placed.push(p)});
- while(labPool.length<pos.length){const e=document.createElement('div');e.className='lab';labs.appendChild(e);labPool.push(e)}
- labPool.forEach((e,j)=>{if(j>=pos.length){e.style.display='none';return}const p=pos[j];e.style.display='';e.style.left=p.x+'px';e.style.top=p.y+'px';e.className='lab '+ST[p.id].st;if(e.textContent!==SN[p.id])e.textContent=SN[p.id]})}
+ const all=[...cols.l,...cols.r];
+ while(labPool.length<all.length){const e=document.createElement('div');e.className='lab';e.innerHTML='<b></b><span></span>';labs.appendChild(e);labPool.push(e)}
+ labPool.forEach((e,j)=>{if(j>=all.length){e.style.display='none';return}const p=all[j];e.style.display='';e.style.left=p.lx+'px';e.style.top=p.ly+'px';e.className='lab '+p.st+' '+p.k;
+  const[b,sp]=e.children;if(b.textContent!==SN[p.id])b.textContent=SN[p.id];if(sp.textContent!==p.sub)sp.textContent=p.sub})}
 
 
 /* ---------- thème « Verre » : verdict, bento, couleurs ---------- */
