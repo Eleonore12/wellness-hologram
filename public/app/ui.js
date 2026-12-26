@@ -344,6 +344,10 @@ function renderBento(){
  // charge 7 j
  const days7=[...Array(7)].map((_,i)=>DAYS[key(addD(fromKey(k),i-6))]),au=x=>x?x.sessions.reduce((s,y)=>s+sesLoad(y),0):0,aus=days7.map(au),mxa=Math.max(1,...aus),mins7=days7.reduce((s,x)=>s+(x?x.sessions.reduce((a,y)=>a+y.min,0):0),0);
  const load=`<article class="bc"><header><h3>${T('Charge 7 jours','7-day load')}</h3><span class="pill">${S.acwr>1.3?T('En hausse','Rising'):S.acwr<.8?T('En baisse','Falling'):T('Stable','Steady')}</span></header><div class="bn"><b>${fr(mins7/60,1)}</b><span>h</span></div><p class="cap">${T(`ratio aigu/chronique ${fr(S.acwr,2)}`,`acute/chronic ratio ${fr(S.acwr,2)}`)}</p><div class="bars">${days7.map((x,i)=>`<div><i style="height:${Math.max(4,aus[i]/mxa*100)}%" class="${aus[i]?'':'z'}"></i><small>${x?WD[fromKey(x.date).getDay()].slice(0,1).toUpperCase():''}</small></div>`).join('')}</div></article>`;
+ // temps par zone cardiaque, 7 jours : toutes les activités avec fréquence cardiaque, sauna exclu
+ const zt=[0,0,0,0,0];days7.forEach(x=>{if(x)(x.zoneActs||x.sessions.filter(y=>y.zones)).forEach(y=>y.zones.forEach((m,i)=>{zt[i]+=m}))});
+ const zr=zt.map(m=>Math.round(m)),zsum=zr.reduce((a,b)=>a+b,0),zmx=Math.max(1,...zr),zd=m=>m<60?`${m} min`:LG==='en'?`${Math.floor(m/60)}h ${pad(m%60)}`:`${Math.floor(m/60)} h ${pad(m%60)}`,zn=[T('Très léger','Very light'),T('Léger','Light'),T('Modéré','Moderate'),T('Soutenu','Hard'),T('Maximal','Maximum')];
+ const zones=`<article class="bc bc-z"><header><h3>${T('Zones cardio 7 jours','Heart-rate zones, 7 days')}</h3><span class="pill">${zsum?zd(zsum):T('aucune','none')}</span></header>${zsum?`<ul class="zn">${[4,3,2,1,0].map(i=>`<li><b>Z${i+1}</b><span>${zn[i]}</span><div><i style="width:${zr[i]?Math.max(3,zr[i]/zmx*100):0}%;opacity:${.45+i*.13}"></i></div><output>${zd(zr[i])}</output></li>`).join('')}</ul>`:`<p class="cap">${T('Aucune activité avec fréquence cardiaque sur ces 7 jours.','No activity with heart rate over these 7 days.')}</p>`}</article>`;
  // sommeil 7 nuits
  const sl=days7.map(x=>x&&x.sleep?x.sleep.dur:null),sv=sl.filter(x=>x!=null),avg=sv.length?sv.reduce((a,b)=>a+b,0)/sv.length:null;
  const sleep=`<article class="bc"><header><h3>${T('Sommeil 7 nuits','Sleep, 7 nights')}</h3><span class="pill">${T('cible 7 h 30','target 7h 30')}</span></header><div class="bn"><b>${avg!=null?hdur(avg):'—'}</b><span>${T('moyenne','average')}</span></div><p class="cap">${S.debt>0.2?T(`dette ${hdur(S.debt)}`,`debt ${hdur(S.debt)}`):T('aucune dette','no debt')}</p>${lineSvg(sl,Math.min(6,...sv),Math.max(8,...sv),7.5)}</article>`;
@@ -354,7 +358,7 @@ function renderBento(){
  const R=plan(planMode).R.slice().sort((a,b)=>{const m=x=>{const t=/(\d\d):(\d\d)/.exec(x.slot);return t?(+t[1])*60+(+t[2]):1440};return m(a)-m(b)}),now=new Date(),nm=now.getHours()*60+now.getMinutes();
  let nextI=R.findIndex(r=>{const t=/(\d\d):(\d\d)/.exec(r.slot);return t&&(+t[1])*60+(+t[2])>=nm});
  const rhythm=`<article class="bc bc-w"><header><h3>${planMode==='today'?T('Rythme du jour','Today’s rhythm'):T('Rythme de demain','Tomorrow’s rhythm')}</h3><a class="pill" href="#plan">${T('Détails','Details')}</a></header><ol class="rh">${R.slice(0,6).map((r,i)=>`<li class="${i===nextI&&planMode==='today'&&state.cur===TK?'nx':''}"><time>${esc(r.slot)}</time><span>${esc(r.t)}</span></li>`).join('')}</ol></article>`;
- $('bento').innerHTML=rdy+load+sleep+vo2+rhythm}
+ $('bento').innerHTML=rdy+load+zones+sleep+vo2+rhythm}
 
 /* ---------- saisies du jour ---------- */
 function manualGroup(d){
