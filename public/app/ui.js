@@ -405,11 +405,14 @@ function manualEdit(k,up){edit(d=>{const now=nowHM();
 /* ---------- serveur : état, enregistrement, synchro ---------- */
 let saving=Promise.resolve(),syncing=false;
 function toast(msg){const t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>{t.hidden=true},4500)}
-const saveLive=d=>postLog(d.date,patchOf(d));
-function postLog(day,patch){const body=JSON.stringify({day,patch});
+function saveLive(d){const p=changesOf(d);if(!Object.keys(p).length)return;
+ const sent=Object.fromEntries(Object.entries(p).filter(([f])=>f!=='off').map(([f,v])=>[f,JSON.stringify(v)]));
+ postLog(d.date,p,()=>{d.saved={...d.saved,...sent}})}
+function postLog(day,patch,ok){const body=JSON.stringify({day,patch});
  saving=saving.then(()=>fetch('/api/log',{method:'POST',headers:{'Content-Type':'application/json'},body}).then(r=>{
   if(r.status===401)location.href='/login';
-  else if(!r.ok)return r.json().then(j=>toast(T('Non enregistré : ','Not saved: ')+(j.error||r.status)))}).catch(()=>toast(T('Hors ligne : la saisie n’est pas enregistrée.','Offline: this entry was not saved.'))))}
+  else if(!r.ok)return r.json().then(j=>toast(T('Non enregistré : ','Not saved: ')+(j.error||r.status)));
+  else if(ok)ok()}).catch(()=>toast(T('Hors ligne : la saisie n’est pas enregistrée.','Offline: this entry was not saved.'))))}
 /* Mise à jour automatique : l'icône de l'écran d'accueil garde la page en mémoire. Au retour au premier plan,
    on compare l'identifiant du déploiement et on recharge si une nouvelle version est en ligne. */
 let APPV=null;

@@ -129,8 +129,11 @@ HRMAX=S.profile?.hrMax||Math.round(208-.7*(new Date().getFullYear()-BIRTH));
    if(tg('sauna').length)d.sauna={n:3,min:15,temp:80,time:tg('sauna')[0].time};
    if(tg('cold').length)d.cold={min:2,temp:10,time:tg('cold')[0].time};
    d.coffees=tg('coffee').map(t=>t.time).sort();d.alcohol=tg('alcohol').length}
-  if(m.sauna!==undefined)d.sauna=m.sauna;if(m.cold!==undefined)d.cold=m.cold;if(m.coffees)d.coffees=[...m.coffees];if(m.alcohol!=null)d.alcohol=m.alcohol;if(m.prot!==undefined)d.nut.prot=m.prot;if(m.food!==undefined)d.food=m.food;
-  d.goals={...(m.goals||{})};d.checks={...(m.checks||{})};d.times={...(m.times||{})};
+  // Une saisie vide n'efface un tag Oura que si ce tag était visible quand elle l'a retiré (m.off).
+  d.tagged=Object.fromEntries(TAGF.map(f=>[f,!noVal(d[f])]));
+  const keep=f=>m[f]!==undefined&&!(noVal(m[f])&&d.tagged[f]&&!(m.off&&m.off[f]));
+  if(keep('sauna'))d.sauna=m.sauna;if(keep('cold'))d.cold=m.cold;if(keep('coffees'))d.coffees=[...(m.coffees||[])];if(keep('alcohol'))d.alcohol=m.alcohol||0;if(m.prot!==undefined)d.nut.prot=m.prot;if(m.food!==undefined)d.food=m.food;
+  d.goals={...(m.goals||{})};d.checks={...(m.checks||{})};d.times={...(m.times||{})};d.saved=snap(d);
   DAYS[k]=d;dt=addD(dt,1)}
  // VO2 max et âge cardiovasculaire : historique d'un an, posé sur les jours connus
  for(const x of S.heart?.vo2||[])if(DAYS[x.day])DAYS[x.day].vo2=x.v;
@@ -140,6 +143,11 @@ const demoSave=()=>{try{localStorage.setItem('holo-demo',JSON.stringify(state.ed
 function applyDemoEdits(){try{state.edits=JSON.parse(localStorage.getItem('holo-demo')||'{}')||{}}catch(e){state.edits={}}
  for(const k in state.edits)if(DAYS[k])Object.assign(DAYS[k],state.edits[k])}
 const patchOf=d=>({checks:d.checks,times:d.times,coffees:d.coffees,sauna:d.sauna,cold:d.cold,alcohol:d.alcohol,prot:d.nut.prot,food:d.food||null});
+const TAGF=['sauna','cold','coffees','alcohol'],noVal=v=>v==null||v===0||(Array.isArray(v)&&!v.length);
+const snap=d=>Object.fromEntries(Object.entries(patchOf(d)).map(([f,v])=>[f,JSON.stringify(v)]));
+/** Seulement ce qui a changé depuis le dernier enregistrement : un tag Oura arrivé plus tard reste visible. */
+function changesOf(d){const sv=d.saved||{},p=Object.fromEntries(Object.entries(patchOf(d)).filter(([f,v])=>JSON.stringify(v)!==sv[f]));
+ const off=TAGF.filter(f=>f in p).map(f=>[f,noVal(p[f])&&!!(d.tagged&&d.tagged[f])]);if(off.length)p.off=Object.fromEntries(off);return p}
 
 /* ---------- moteur d'impact ---------- */
 const weekCount=(k,id)=>{let c=0;for(let i=0;i<7;i++){const d=DAYS[key(addD(fromKey(k),-i))];if(d&&d.checks[id])c++}return c};

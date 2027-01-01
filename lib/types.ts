@@ -61,6 +61,8 @@ export interface ManualDay {
   times?: Record<string, string>;
   coffees?: string[];
   sauna?: { n: number; min: number; temp: number; time: string } | null;
+  /** Tags Oura retirés à la main, à ne plus afficher. */
+  off?: { sauna?: boolean; cold?: boolean; coffees?: boolean; alcohol?: boolean };
   cold?: { min: number; temp: number; time: string } | null;
   alcohol?: number;
   prot?: number | null;
