@@ -122,6 +122,8 @@ HRMAX=S.profile?.hrMax||Math.round(208-.7*(new Date().getFullYear()-BIRTH));
    {const sw=(r.workouts||[]).find(w=>/sauna/i.test(w.label)&&w.maxHr);d.saunaHr=sw?{avg:sw.avgHr,max:sw.maxHr,src:sw.hrSrc}:null}
    // Objectifs : sport d'au moins 15 min (marche, sauna et tâches ménagères exclus).
    d.sportN=(r.workouts||[]).filter(w=>w.minutes>=15&&!/walk|marche|sauna|house|clean|garden|meditat|breath|^other$/i.test(w.label)).length;
+   // Séances proposées dans Activités : tout sauf marche, sauna et tâches ménagères. nogoal : trop vague pour compter seule dans l'objectif.
+   d.acts=(r.workouts||[]).filter(w=>w.minutes>=5&&!/walk|marche|sauna|house|clean|garden|meditat|breath/i.test(w.label)).map(w=>({type:w.kind,min:w.minutes,time:w.time,label:w.label,src:w.source,avgHr:w.avgHr,maxHr:w.maxHr,zones:w.zones,kcal:w.kcal,hrSrc:w.hrSrc,...(/^other$/i.test(w.label)?{nogoal:true}:{})}));
    // Toutes les activités avec zones (marche comprise, sauna exclu) : c'est ce que compte Oura dans ses minutes par zone.
    d.zoneActs=(r.workouts||[]).filter(w=>w.zones&&w.zones.some(v=>v>0)&&!/sauna/i.test(w.label)).map(w=>({zones:w.zones,label:w.label,min:w.minutes}));
    const tags=r.tags||[],tg=k=>tags.filter(t=>t.kind===k);
@@ -140,6 +142,7 @@ HRMAX=S.profile?.hrMax||Math.round(208-.7*(new Date().getFullYear()-BIRTH));
  // VO2 max et âge cardiovasculaire : historique d'un an, posé sur les jours connus
  for(const x of S.heart?.vo2||[])if(DAYS[x.day])DAYS[x.day].vo2=x.v;
  for(const x of S.heart?.cva||[])if(DAYS[x.day])DAYS[x.day].cva=x.v;
+ if(typeof applySport==='function'){SPORT={sessions:[],types:[],zones:[],mus:{},...(S.sport||{})};applySport()}
 }
 const demoSave=()=>{try{localStorage.setItem('holo-demo',JSON.stringify(state.edits))}catch(e){}};
 function applyDemoEdits(){try{state.edits=JSON.parse(localStorage.getItem('holo-demo')||'{}')||{}}catch(e){state.edits={}}
@@ -203,7 +206,7 @@ function actions(d){
    hiit:{l:'HIIT',im:[I('coe',2,'Attendu','A',T('Intervalles à haute intensité : gain de VO2 max supérieur à l’endurance continue, à durée égale.','High-intensity intervals: larger VO2 max gains than continuous endurance for the same time.'),'hiit'),I('met',2,'Attendu','A',T('Glycémie et sensibilité à l’insuline améliorées.','Better blood glucose and insulin sensitivity.')),I('mus',1,'Attendu','B',T('Gainage et renforcement au poids du corps.','Core and bodyweight strengthening.'))]}}[se.type];
   const sh=d.checks.shake,cz=cardioOf(se);
   if(cz)m.im.unshift(cz.im);
-  A.push({id:'ses-'+si,at:se.time,kind:se.type,l:m.l,sub:`${se.min} min · ${hh(se.time)}`+(se.avgHr?` · ${se.avgHr} bpm`:'')+(se.src==='garmin'?' · Garmin':''),im:m.im,q:T(`${se.min} min à ${hh(se.time)} · séance détectée`,`${se.min} min at ${se.time} · session detected`)+(cz?' · '+cz.q:''),reco:se.type==='muscu'?(sh?T('Shake pris : ≈ 22 g de protéines et 2,1 g de leucine, le bas du repère de 2 à 3 g. 30 g de whey donneraient ≈ 2,4 g.','Shake taken: ≈ 22 g protein and 2.1 g leucine, the low end of the 2 to 3 g reference. 30 g of whey would give ≈ 2.4 g.'):T('Pense au shake : ≈ 22 g de protéines dans l’heure qui suit.','Remember the shake: ≈ 22 g protein within the hour.')):T('Récupération : hydratation et un repas avec des protéines dans les 2 heures.','Recovery: fluids and a protein-rich meal within 2 hours.')})});
+  A.push({id:'ses-'+si,at:se.time,kind:se.type,l:m.l,sub:`${se.min} min · ${hh(se.time)}`+(se.avgHr?` · ${se.avgHr} bpm`:'')+(se.src==='garmin'?' · Garmin':''),im:m.im,q:T(`${se.min} min à ${hh(se.time)} · ${se.zl?se.zl+' · ':''}séance ${se.zl?'notée':'détectée'}`,`${se.min} min at ${se.time} · ${se.zl?se.zl+' · ':''}session ${se.zl?'logged':'detected'}`)+(cz?' · '+cz.q:''),reco:se.type==='muscu'?(sh?T('Shake pris : ≈ 22 g de protéines et 2,1 g de leucine, le bas du repère de 2 à 3 g. 30 g de whey donneraient ≈ 2,4 g.','Shake taken: ≈ 22 g protein and 2.1 g leucine, the low end of the 2 to 3 g reference. 30 g of whey would give ≈ 2.4 g.'):T('Pense au shake : ≈ 22 g de protéines dans l’heure qui suit.','Remember the shake: ≈ 22 g protein within the hour.')):T('Récupération : hydratation et un repas avec des protéines dans les 2 heures.','Recovery: fluids and a protein-rich meal within 2 hours.')})});
  // sauna
  if(d.sauna){const sa=d.sauna,tot=sa.n*sa.min,wk=[...Array(7)].filter((_,i)=>{const x=DAYS[key(addD(fromKey(d.date),-i))];return x&&x.sauna}).length;
   const sh=d.saunaHr,shTxt=sh?T(` · FC ${sh.avg?sh.avg+' bpm en moyenne, ':''}jusqu’à ${sh.max} bpm`,` · HR ${sh.avg?sh.avg+' bpm on average, ':''}up to ${sh.max} bpm`):'';

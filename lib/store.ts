@@ -1,6 +1,7 @@
 import { Redis } from '@upstash/redis';
 import type { DailyRecord, ManualDay, OuraTokens } from './types';
 import type { LabPanel } from './labs';
+import { emptySport, type SportData } from './sport';
 
 /**
  * Stockage clé-valeur. Upstash Redis en production ; en mémoire si KV_REST_API_URL /
@@ -47,6 +48,7 @@ const K = {
   hrMax: 'holo:hrMax',
   heart: 'holo:heart',
   labs: 'holo:labs',
+  sport: 'holo:sport',
 };
 
 export const getOuraTokens = () => store().get<OuraTokens>(K.oura);
@@ -82,3 +84,6 @@ export const setHeart = (h: HeartHistory) => store().set(K.heart, h);
 
 export const getLabs = async () => (await store().get<LabPanel[]>(K.labs)) ?? [];
 export const setLabs = (l: LabPanel[]) => store().set(K.labs, l);
+
+export const getSport = async (): Promise<SportData> => ({ ...emptySport(), ...((await store().get<SportData>(K.sport)) ?? {}) });
+export const setSport = (s: SportData) => store().set(K.sport, s);
