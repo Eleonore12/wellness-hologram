@@ -9,7 +9,7 @@ const gDays=mon=>[...Array(7)].map((_,i)=>key(addD(fromKey(mon),i)));
 function gOn(d,k){if(!d)return false;if(d.goals&&d.goals[k]!==undefined)return!!d.goals[k];if(MODE!=='demo')return false;
  if(d.date===TK)return k==='light';let h=k==='light'?7:3;for(const c of d.date)h=(h*31+c.charCodeAt(0))%997;return h%100<(k==='light'?86:76)}
 const gSport=d=>!d?0:d.sportN!==undefined?d.sportN:d.sessions.filter(s=>s.min>=GOAL.min).length;
-const gSauna=d=>!!d&&!!(d.sauna||d.saunaDay);
+const gSauna=d=>!!d&&!!d.sauna;
 /** Semaine commençant le lundi donné : détail par jour, totaux, et ce qui est tenu. */
 function gWeek(mon){const ks=gDays(mon),ds=ks.map(k=>DAYS[k]),tr=ks.filter(k=>k>=gDay0()).length,cnt=k=>ds.filter((d,i)=>ks[i]>=gDay0()&&gOn(d,k)).length;
  const w={mon,ks,ds,tr,need:Math.ceil(tr*GOAL.days/7),sport:ds.reduce((s,d)=>s+gSport(d),0),sauna:ds.filter(gSauna).length,light:cnt('light'),walk:cnt('walk')};

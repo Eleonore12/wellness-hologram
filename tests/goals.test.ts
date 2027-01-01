@@ -75,4 +75,12 @@ describe('manual edits and Oura tags', () => {
     expect(p.off).toEqual({ sauna: false });
     expect(load([day(D, [], tags)], save({}, p)).day(D).sauna.time).toBe('18:00');
   });
+  it('shows a sauna recorded as an activity with its real length, over the tag and old empty values', () => {
+    const act = day(D, [w('sauna', 'other', 42)], tags);
+    const d = load([act], { [D]: { sauna: null } }).day(D);
+    expect([d.sauna.min, d.sauna.n, d.sauna.act]).toEqual([42, 1, 'Oura']);
+    expect(edit(load([act]), (x) => { x.checks.mag = 1; })).toEqual({ checks: { mag: 1 } });
+    const off = load([act], { [D]: { sauna: null, off: { sauna: true } } });
+    expect([off.day(D).sauna, off.gWeek('2027-01-04').sauna]).toEqual([null, 0]);
+  });
 });

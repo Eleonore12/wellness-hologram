@@ -365,7 +365,7 @@ function manualGroup(d){
  const st=(lab,sub,val,k)=>`<div class="row"><span></span><div><b>${lab}</b><span>${sub}</span></div><div class="stp"><button data-mm="${k}" aria-label="${T('Moins','Less')}">${ic('min')}</button><output>${val}</output><button data-mp="${k}" aria-label="${T('Plus','More')}">${ic('plus')}</button></div></div>`;
  const sa=d.sauna,co=d.cold;
  return `<div class="grp"><h3>${T('Saisies du jour','Today’s entries')}</h3>`+
-  st('Sauna',sa?T(`${sa.n} × ${sa.min} min à ${sa.temp} °C · ${hh(sa.time)}`,`${sa.n} × ${sa.min} min at ${sa.temp} °C · ${sa.time}`):T('séances de 15 min à 80 °C','15 min sessions at 80 °C'),sa?sa.n:0,'sauna')+
+  st('Sauna',sa&&sa.act?`${sa.min} min · ${hh(sa.time)} · ${sa.act}`:sa?T(`${sa.n} × ${sa.min} min à ${sa.temp} °C · ${hh(sa.time)}`,`${sa.n} × ${sa.min} min at ${sa.temp} °C · ${sa.time}`):T('séances de 15 min à 80 °C','15 min sessions at 80 °C'),sa?sa.n:0,'sauna')+
   st(T('Bain froid','Cold plunge'),co?T(`${co.min} min à ${co.temp} °C · ${hh(co.time)}`,`${co.min} min at ${co.temp} °C · ${co.time}`):T('minutes à 10 °C','minutes at 10 °C'),co?co.min:0,'cold')+
   st(T('Alcool','Alcohol'),T('verres','drinks'),d.alcohol||0,'alc')+'</div>'}
 /* ---------- assiette Foodvisor ---------- */
@@ -398,7 +398,7 @@ function fvSave(){if(!fvState||fvState.reading)return;const date=$('fvDate').val
  toast(T(`Assiette du ${fromKey(date).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})} enregistrée`,`Plate for ${fromKey(date).toLocaleDateString('en-GB',{day:'numeric',month:'long'})} saved`))}
 document.addEventListener('change',e=>{const el=e.target;if(el.matches&&el.matches('[data-fvfile]')){const f=el.files&&el.files[0];el.value='';if(f)fvRead(f)}});
 function manualEdit(k,up){edit(d=>{const now=nowHM();
- if(k==='sauna'){const n=Math.max(0,Math.min(8,(d.sauna?d.sauna.n:0)+(up?1:-1)));d.sauna=n?{n,min:15,temp:80,time:d.sauna?d.sauna.time:now}:null}
+ if(k==='sauna'){const s=d.sauna,n=s&&s.act&&up?Math.max(2,Math.min(8,Math.round(s.min/15))):Math.max(0,Math.min(8,(s?s.n:0)+(up?1:-1)));d.sauna=n?{n,min:15,temp:80,time:d.sauna?d.sauna.time:now}:null}
  else if(k==='cold'){const m=Math.max(0,Math.min(15,(d.cold?d.cold.min:0)+(up?1:-1)));d.cold=m?{min:m,temp:10,time:d.cold?d.cold.time:now}:null}
  else if(k==='alc')d.alcohol=Math.max(0,Math.min(20,(d.alcohol||0)+(up?1:-1)));})}
 

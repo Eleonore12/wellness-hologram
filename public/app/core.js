@@ -120,13 +120,15 @@ HRMAX=S.profile?.hrMax||Math.round(208-.7*(new Date().getFullYear()-BIRTH));
    d.steps=r.steps??0;d.sitMax=r.sitMaxMin??0;d.vo2=r.vo2max??null;d.cva=r.vascularAge??null;d.readiness=r.readiness??null;
    d.sessions=(r.workouts||[]).filter(w=>w.kind!=='other'&&w.minutes>=5).map(w=>({type:w.kind,min:w.minutes,time:w.time,label:w.label,src:w.source,avgHr:w.avgHr,maxHr:w.maxHr,zones:w.zones,kcal:w.kcal,te:w.te,teAn:w.teAn,load:w.load,intensity:w.intensity,hrSrc:w.hrSrc}));
    {const sw=(r.workouts||[]).find(w=>/sauna/i.test(w.label)&&w.maxHr);d.saunaHr=sw?{avg:sw.avgHr,max:sw.maxHr,src:sw.hrSrc}:null}
-   // Objectifs : sport d'au moins 15 min (marche, sauna et tâches ménagères exclus), et sauna vu par un tag ou une activité.
+   // Objectifs : sport d'au moins 15 min (marche, sauna et tâches ménagères exclus).
    d.sportN=(r.workouts||[]).filter(w=>w.minutes>=15&&!/walk|marche|sauna|house|clean|garden|meditat|breath|^other$/i.test(w.label)).length;
-   d.saunaDay=(r.workouts||[]).some(w=>/sauna/i.test(w.label))||(r.tags||[]).some(t=>t.kind==='sauna');
    // Toutes les activités avec zones (marche comprise, sauna exclu) : c'est ce que compte Oura dans ses minutes par zone.
    d.zoneActs=(r.workouts||[]).filter(w=>w.zones&&w.zones.some(v=>v>0)&&!/sauna/i.test(w.label)).map(w=>({zones:w.zones,label:w.label,min:w.minutes}));
    const tags=r.tags||[],tg=k=>tags.filter(t=>t.kind===k);
    if(tg('sauna').length)d.sauna={n:3,min:15,temp:80,time:tg('sauna')[0].time};
+   // Sauna enregistré comme activité : durée réelle, sans température ni nombre de passages. Il prime sur le tag.
+   {const ws=(r.workouts||[]).filter(w=>/sauna/i.test(w.label)).sort((a,b)=>a.time<b.time?-1:1);
+    if(ws.length)d.sauna={n:1,min:Math.round(ws.reduce((s,w)=>s+w.minutes,0)),time:ws[0].time,act:ws[0].source==='garmin'?'Garmin':'Oura'}}
    if(tg('cold').length)d.cold={min:2,temp:10,time:tg('cold')[0].time};
    d.coffees=tg('coffee').map(t=>t.time).sort();d.alcohol=tg('alcohol').length}
   // Une saisie vide n'efface un tag Oura que si ce tag était visible quand elle l'a retiré (m.off).
@@ -205,7 +207,7 @@ function actions(d){
  // sauna
  if(d.sauna){const sa=d.sauna,tot=sa.n*sa.min,wk=[...Array(7)].filter((_,i)=>{const x=DAYS[key(addD(fromKey(d.date),-i))];return x&&x.sauna}).length;
   const sh=d.saunaHr,shTxt=sh?T(` · FC ${sh.avg?sh.avg+' bpm en moyenne, ':''}jusqu’à ${sh.max} bpm`,` · HR ${sh.avg?sh.avg+' bpm on average, ':''}up to ${sh.max} bpm`):'';
-  A.push({id:'sauna',l:'Sauna',sub:`${sa.n} × ${sa.min} min · ${sa.temp} °C`+(sh?` · ${sh.max} bpm`:''),q:T(`${sa.n} × ${sa.min} min à ${sa.temp} °C (${tot} min) à ${hh(sa.time)} · ${wk} séance${wk>1?'s':''} sur 7 jours`,`${sa.n} × ${sa.min} min at ${sa.temp} °C (${tot} min) at ${sa.time} · ${wk} session${wk>1?'s':''} in 7 days`)+shTxt,
+  A.push({id:'sauna',l:'Sauna',sub:(sa.act?`${sa.min} min · ${hh(sa.time)}`:`${sa.n} × ${sa.min} min · ${sa.temp} °C`)+(sh?` · ${sh.max} bpm`:''),q:T(`${sa.act?`${tot} min`:`${sa.n} × ${sa.min} min à ${sa.temp} °C (${tot} min)`} à ${hh(sa.time)}${sa.act?` · activité ${sa.act}`:''} · ${wk} séance${wk>1?'s':''} sur 7 jours`,`${sa.act?`${tot} min`:`${sa.n} × ${sa.min} min at ${sa.temp} °C (${tot} min)`} at ${sa.time}${sa.act?` · ${sa.act} activity`:''} · ${wk} session${wk>1?'s':''} in 7 days`)+shTxt,
    im:[I('coe',2,'Attendu','B',T('Le stress thermique fait monter la fréquence cardiaque comme un effort modéré. Dans la cohorte finlandaise KIHD, 4 à 7 séances par semaine sont associées à 50 % de mortalité cardiovasculaire en moins qu’une seule (étude observationnelle). Mécanismes : vasodilatation, baisse de la rigidité artérielle, induction des protéines de choc thermique (HSP70).','Heat stress raises heart rate like moderate exercise. In the Finnish KIHD cohort, 4 to 7 sessions a week were associated with 50% lower cardiovascular mortality than one (observational study). Mechanisms: vasodilation, lower arterial stiffness, induction of heat shock proteins (HSP70).'),'sauna'),
     ...(sh?[I('coe',1,sh.src==='garmin'?'Garmin':'Mesuré','B',T(`Ta FC est montée jusqu’à ${sh.max} bpm, soit ${Math.round(sh.max/HRMAX*100)} % de ta FC max : la charge cardiaque d’un effort ${sh.max/HRMAX>=.7?'modéré à soutenu':'léger à modéré'}, sans contrainte mécanique.`,`Your HR rose to ${sh.max} bpm, ${Math.round(sh.max/HRMAX*100)} % of your max: the cardiac load of ${sh.max/HRMAX>=.7?'moderate to vigorous':'light to moderate'} exercise, with no mechanical strain.`),'sauna')]:[]),
     I('ner',1,'Attendu','B',T('Activation sympathique pendant la séance, puis rebond parasympathique ; ta HRV de la nuit dira si c’est le cas chez toi.','Sympathetic activation during the session, then a parasympathetic rebound; tonight’s HRV will show whether that holds for you.'),'saunaRev'),
