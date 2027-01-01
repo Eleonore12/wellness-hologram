@@ -367,8 +367,7 @@ function manualGroup(d){
  return `<div class="grp"><h3>${T('Saisies du jour','Today’s entries')}</h3>`+
   st('Sauna',sa?T(`${sa.n} × ${sa.min} min à ${sa.temp} °C · ${hh(sa.time)}`,`${sa.n} × ${sa.min} min at ${sa.temp} °C · ${sa.time}`):T('séances de 15 min à 80 °C','15 min sessions at 80 °C'),sa?sa.n:0,'sauna')+
   st(T('Bain froid','Cold plunge'),co?T(`${co.min} min à ${co.temp} °C · ${hh(co.time)}`,`${co.min} min at ${co.temp} °C · ${co.time}`):T('minutes à 10 °C','minutes at 10 °C'),co?co.min:0,'cold')+
-  st(T('Alcool','Alcohol'),T('verres','drinks'),d.alcohol||0,'alc')+
-  (d.food?'':st(T('Protéines des repas','Meal protein'),T('estimation en grammes, hors shake','estimate in grams, excluding the shake'),d.nut.prot==null?'—':d.nut.prot,'prot'))+'</div>'}
+  st(T('Alcool','Alcohol'),T('verres','drinks'),d.alcohol||0,'alc')+'</div>'}
 /* ---------- assiette Foodvisor ---------- */
 function foodGroup(d){const f=d.food,row=(l,v,t,u)=>`<div class="fvm"><span>${l}</span><b>${fr(v)}</b><small>/ ${fr(t)} ${u}</small></div>`;
  return `<div class="grp fvg"><h3>${T('Assiette du jour','Today’s plate')}<span class="cfn">${f?(f.src==='capture'?T('capture Foodvisor','Foodvisor screenshot'):T('saisie','manual entry'))+(f.at?' · '+new Date(f.at).toTimeString().slice(0,5):''):''}</span></h3>`+
@@ -401,8 +400,7 @@ document.addEventListener('change',e=>{const el=e.target;if(el.matches&&el.match
 function manualEdit(k,up){edit(d=>{const now=nowHM();
  if(k==='sauna'){const n=Math.max(0,Math.min(8,(d.sauna?d.sauna.n:0)+(up?1:-1)));d.sauna=n?{n,min:15,temp:80,time:d.sauna?d.sauna.time:now}:null}
  else if(k==='cold'){const m=Math.max(0,Math.min(15,(d.cold?d.cold.min:0)+(up?1:-1)));d.cold=m?{min:m,temp:10,time:d.cold?d.cold.time:now}:null}
- else if(k==='alc')d.alcohol=Math.max(0,Math.min(20,(d.alcohol||0)+(up?1:-1)));
- else if(k==='prot'){const p=d.nut.prot==null?(up?20:null):d.nut.prot+(up?5:-5);d.nut.prot=p==null||p<0?null:Math.min(400,p)}})}
+ else if(k==='alc')d.alcohol=Math.max(0,Math.min(20,(d.alcohol||0)+(up?1:-1)));})}
 
 /* ---------- serveur : état, enregistrement, synchro ---------- */
 let saving=Promise.resolve(),syncing=false;
