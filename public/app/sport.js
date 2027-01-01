@@ -35,7 +35,7 @@ const EXDB=[
  [/tirage (horizontal|assis|bucheron)|\brow(ing)?\b/,{dor:2,tra:2,bic:1,delr:1}],
  [/tirage|lat pull|pull.?down|traction|pull.?up|chin.?up/,{dor:2,bic:1,tra:1}],
  [/developpe (militaire|epaule)|(shoulder|overhead|military|arnold) press|\bohp\b/,{dela:2,tri:1}],
- [/developpe|bench|chest press|presse pector/,{pec:2,tri:1,dela:1}],
+ [/developpe|bench|chest press|presse pector|(dumbbell|db|barbell|incline|decline|floor) press/,{pec:2,tri:1,dela:1}],
  [/pec.?deck|butterfly|ecarte|\bfly\b|flyes|cross.?over|vis.a.vis/,{pec:2,dela:1}],
  [/pompe|push.?up/,{pec:2,tri:1,dela:1,abs:1}],[/\bdips?\b/,{tri:2,pec:2,dela:1}],
  [/tricep|barre au front|skull|push.?down/,{tri:2}],

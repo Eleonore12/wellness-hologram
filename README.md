@@ -2,9 +2,9 @@
 
 **See what your day did to your body.**
 
-![Wellness Hologram demo: the morning verdict and readiness, the body hologram reacting to a sauna and a coffee, the plan for today and tomorrow, the supplement and coffee checklist, the calendar and log, progress over weeks, and a blood panel read organ by organ](docs/demo.webp)
+![Wellness Hologram demo. Home: the Sunday review of the weekly goals, the body hologram reacting to a sauna and a coffee, the plan, the checklist, the calendar, progress over weeks and a blood panel read organ by organ. Activities: a workout typed as plain text and read as it is typed, the targeted muscles in red, and the calendar with saunas](docs/demo.webp)
 
-<sub>A 40-second tour on demo data (the blood panel uses example values) · [watch it in full quality (MP4)](docs/demo.mp4) · recorded before the weekly goals and the [Activities tab](#activities-what-you-trained) were added</sub>
+<sub>A one-minute tour of Home, then Activities, on demo data (the blood panel uses example values) · [watch it in full quality (MP4)](docs/demo.mp4)</sub>
 
 ---
 

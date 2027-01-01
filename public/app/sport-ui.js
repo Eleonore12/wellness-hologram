@@ -17,7 +17,7 @@ const MUSG=()=>({abs:[...[.67,.545,.42].map(y=>E(.052,y,.15,.043,.056,.1,1)),E(.
  mol:[E(.2,-1.1,-.09,.042,.17,.07,1)],mol2:[E(.13,-1.13,-.09,.04,.18,.07,1)],dor:[C(.235,.95,-.1,.08,.6,-.13,.085,.035,1)],tra:[C(.03,1.24,-.09,.27,1.14,-.05,.05,.035,1),E(.055,1.02,-.17,.05,.16,.09,1)],lom:[E(.05,.4,-.13,.04,.2,.08,1)]});
 let M3=null;const mcv=document.createElement('canvas');mcv.className='sp-cv';mcv.setAttribute('role','img');
 function m3Build(){if(M3!==null)return M3;if(!window.THREE)return M3=false;
- try{const R2=new THREE.WebGLRenderer({canvas:mcv,antialias:true,alpha:true});R2.setPixelRatio(Math.min(2,devicePixelRatio||1));R2.autoClear=false;
+ try{const R2=new THREE.WebGLRenderer({canvas:mcv,antialias:true,alpha:true});R2.setPixelRatio(Math.min(2,devicePixelRatio||1));R2.autoClear=false;R2.setClearColor(0,0); // fond transparent dès la première image
   const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(26,.4,.1,60),root=new THREE.Group();sc.add(root);
   const VS='varying vec3 vN;varying vec3 vV;varying vec3 vP;void main(){vP=position;vec4 mv=modelViewMatrix*vec4(position,1.0);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}';
   const G=mesh3(SKIN,[-.74,-1.8,-.32],[.74,1.84,.4],.02);

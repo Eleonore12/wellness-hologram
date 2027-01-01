@@ -80,6 +80,9 @@ describe('reading a workout written like a notebook', () => {
     expect(m('Rowing haltère')).toEqual(['dor', 'tra']);
     expect(m('Développé militaire')).toEqual(['dela']);
     expect(m('Développé couché')).toEqual(['pec']);
+    expect(m('Dumbbell press')).toEqual(['pec']);
+    expect(m('Leg press')).toEqual(['quad']);
+    expect(m('Shoulder press')).toEqual(['dela']);
     expect(m('Élévations latérales')).toEqual(['dela']);
     expect(m('Kickback à la poulie')).toEqual(['fes']);
     expect(m('Leg curl allongé')).toEqual(['isch']);
