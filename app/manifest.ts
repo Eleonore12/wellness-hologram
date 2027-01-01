@@ -3,7 +3,7 @@ import type { MetadataRoute } from 'next';
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'Wellness Hologram',
-    short_name: 'Hologram',
+    short_name: 'Holo',
     description: 'L’impact quotidien de tes actions santé, sur un corps hologramme.',
     start_url: '/app',
     display: 'standalone',

@@ -3,7 +3,7 @@ import type { Metadata, Viewport } from 'next';
 export const metadata: Metadata = {
   title: 'Wellness Hologram',
   description: 'L’impact quotidien de tes actions santé, sur un corps hologramme.',
-  appleWebApp: { capable: true, title: 'Hologram', statusBarStyle: 'black-translucent' },
+  appleWebApp: { capable: true, title: 'Holo', statusBarStyle: 'black-translucent' },
   robots: { index: false, follow: false },
 };
 
