@@ -30,12 +30,12 @@ The app has two views, one tap apart: **Home**, what the day did to your body, a
 
 ### Today
 
-![Home today, in three screens: the morning verdict with the readiness score; the body hologram with a sauna selected and its effect on each system; the plan for the next day](docs/home-today.webp)
+![Home today, in three screens: the morning verdict with the readiness score; the body hologram with a sauna selected and, under it, the detail panel opened on the label tapped, with what the sauna does to the heart and vessels, the level of evidence and the study; the plan for the next day](docs/home-today.webp)
 
-<sub>All screens on demo data</sub>
+<sub>All screens on demo data. The middle one is condensed: in the app, the day's timeline and the grid of body systems sit between the hologram and the detail panel.</sub>
 
 - **Morning: one sentence.** The app opens on a verdict, not a chart: *"Recovery comes first. Readiness is 73."* Below it, the cards that explain it: readiness, weekly goals, 7-day training load, minutes per heart-rate zone, sleep against a 7 h 30 target, and VO2 max.
-- **During the day: the body.** Each action lights up the systems it touches. A 45-minute sauna lights up the heart and vessels; a late espresso reaches the brain and, through your sleep, everything else. Every label says whether the effect is favourable or not, and whether it was measured by your devices or is expected from the literature. Tap a label and the detail panel opens on that system, highlighted.
+- **During the day: the body.** Each action lights up the systems it touches. A 45-minute sauna lights up the heart and vessels; a late espresso reaches the brain and, through your sleep, everything else. Every label says whether the effect is favourable or not, and whether it was measured by your devices or is expected from the literature. Tap a label and the detail panel opens on that system, highlighted: what the action does there, how strong the evidence is and, when there is one, the study behind it.
 - **Evening: the plan.** "Plan for tomorrow" weighs your HRV against your 30-day baseline, your sleep debt, your resting heart rate, your temperature and your acute-to-chronic training load, computed from real heart-rate zones (Edwards TRIMP) when your devices record them, plus your weekly minutes in zones 2–3 and 4–5. Then it tells you whether to build, maintain or recover, with timed recommendations: last caffeine before 15:12, daylight within an hour of waking, Zone 2 instead of intervals.
 
 ### What you log
