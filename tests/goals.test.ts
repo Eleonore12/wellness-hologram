@@ -1,0 +1,52 @@
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { describe, expect, it } from 'vitest';
+import { applyPatch } from '../lib/manual';
+
+/** Charge le moteur de l'app (core.js) et goals.js dans un contexte isolé, avec des journées réelles fournies. */
+function load(days: any[], manual: any = {}, now = '2027-01-10T12:00:00') {
+  const fixed = new Date(now).getTime();
+  class D extends Date { constructor(...a: any[]) { if (a.length) super(...(a as [any])); else super(fixed); } static now() { return fixed; } }
+  const el = { addEventListener() {}, innerHTML: '', style: {}, classList: { add() {}, remove() {}, toggle() {} } };
+  const ctx: any = vm.createContext({ Date: D, console, localStorage: { getItem: () => null, setItem() {} }, document: { addEventListener() {}, getElementById: () => el, documentElement: { lang: 'fr' }, querySelector: () => null }, setInterval() {}, navigator: {}, location: {}, window: {}, matchMedia: () => ({ matches: false }) });
+  const src = ['core.js', 'goals.js'].map((f) => readFileSync(`public/app/${f}`, 'utf8')).join('\n');
+  vm.runInContext(src + '\n;globalThis.API={load:s=>{MODE="live";loadLive(s)},gWeek,recapWeek,gVerdict};', ctx);
+  ctx.API.load({ days, manual, sources: {} });
+  return ctx.API;
+}
+const w = (label: string, kind: string, minutes: number) => ({ label, kind, minutes, time: '12:00', source: 'oura' });
+const day = (d: string, workouts: any[], tags: any[] = []) => ({ day: d, tags, workouts });
+
+describe('weekly goals', () => {
+  const days = [day('2026-12-28', [w('strengthTraining', 'muscu', 45)]), day('2026-12-29', [w('walking', 'other', 40), w('running', 'course', 14)]), day('2026-12-30', [w('sauna', 'other', 45)]),
+    day('2026-12-31', [w('running', 'course', 15), w('HIIT', 'hiit', 20)]), day('2027-01-03', [], [{ kind: 'sauna', time: '18:00' }])];
+  it('counts sport from 15 min, never walks, and one sauna per day from a tag or an activity', () => {
+    const k = load(days).gWeek('2026-12-28');
+    expect([k.sport, k.sauna]).toEqual([3, 2]);
+    expect([k.ok.sport, k.ok.sauna]).toEqual([true, true]);
+  });
+  it('keeps a tagged sauna even when the day was saved earlier without one', () => {
+    expect(load(days, { '2027-01-03': { sauna: null } }).gWeek('2026-12-28').sauna).toBe(2);
+  });
+  it('meets a daily goal from 5 days out of 7, scaled to the days tracked in the first week', () => {
+    const m: any = {};
+    for (const d of ['04', '05', '06', '07', '08']) m[`2027-01-${d}`] = { goals: { light: true, walk: d !== '08' } };
+    m['2027-01-01'] = m['2027-01-02'] = { goals: { light: true } };
+    m['2027-01-03'] = { goals: { light: true } };
+    const a = load(days, m), full = a.gWeek('2027-01-04'), first = a.gWeek('2026-12-28');
+    expect([full.light, full.ok.light, full.walk, full.ok.walk]).toEqual([5, true, 4, false]);
+    expect([first.tr, first.need, first.light, first.ok.light]).toEqual([3, 3, 3, true]);
+  });
+  it('shows the review from Sunday 21:35, until read, and never before tracking began', () => {
+    const at = (t: string, m: any = {}) => load(days, m, t).recapWeek(new Date(t));
+    expect(at('2027-01-03T21:34:00')).toBeNull();
+    expect(at('2027-01-03T21:35:00')).toBe('2026-12-28');
+    expect(at('2027-01-05T09:00:00')).toBe('2026-12-28');
+    expect(at('2027-01-05T09:00:00', { '2027-01-03': { goals: { read: true } } })).toBeNull();
+  });
+  it('merges goal patches without touching the rest of the day', () => {
+    const r = applyPatch('2027-01-04', { coffees: ['08:00'], goals: { light: true } }, { goals: { walk: true } });
+    expect(r.ok && r.value).toEqual({ coffees: ['08:00'], goals: { light: true, walk: true } });
+    expect(applyPatch('2027-01-04', {}, { goals: { nope: true } }).ok).toBe(false);
+  });
+});

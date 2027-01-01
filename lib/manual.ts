@@ -44,5 +44,10 @@ export function applyPatch(day: string, cur: ManualDay, patch: any): { ok: true;
       next.food = { kcal: Math.round(f.kcal), prot: Math.round(f.prot * 10) / 10, carbs: Math.round(f.carbs * 10) / 10, fat: Math.round(f.fat * 10) / 10, fib: Math.round(f.fib * 10) / 10, src: f.src === 'capture' ? 'capture' : 'manuel', at: typeof f.at === 'string' && !Number.isNaN(Date.parse(f.at)) ? f.at : new Date().toISOString() };
     } else next.food = null;
   }
+  if (patch.goals !== undefined) {
+    const g = patch.goals;
+    if (!g || typeof g !== 'object' || Array.isArray(g) || !Object.entries(g).every(([k, v]) => ['light', 'walk', 'read'].includes(k) && typeof v === 'boolean')) return { ok: false, error: 'Objectifs invalides.' };
+    next.goals = { ...cur.goals, ...g };
+  }
   return { ok: true, value: next };
 }

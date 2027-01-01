@@ -66,6 +66,8 @@ export interface ManualDay {
   prot?: number | null;
   /** Totaux de la journée lus sur une capture Foodvisor ou saisis à la main. */
   food?: FoodDay | null;
+  /** Objectifs quotidiens cochés ; `read` : bilan de la semaine lu (posé sur le dimanche). */
+  goals?: { light?: boolean; walk?: boolean; read?: boolean };
 }
 
 export interface FoodDay { kcal: number; prot: number; carbs: number; fat: number; fib: number; src: 'capture' | 'manuel'; at: string }

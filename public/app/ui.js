@@ -50,7 +50,7 @@ function renderChecklist(){
  const g=(t,ids,btn)=>ids.length?`<div class="grp"><h3>${t}${btn?`<button class="all" data-all="${btn}">${T('Tout cocher','Tick all')}</button>`:''}</h3>${ids.map(row).join('')}</div>`:'';
  const trig=Object.keys(P).filter(id=>P[id].grp==='trig'&&(P[id].trig==='heat'?(d.sauna||d.sessions.length):d.sessions.some(s=>s.type==='muscu')));
  const n=d.coffees.length;
- $('ck').innerHTML=foodGroup(d)+g(T('Matin','Morning'),['d3k2','vitc','crea','omega','bresil'],'matin')+g(T('À fréquence cible','Target frequency'),['mct','qualia'])+
+ $('ck').innerHTML=goalsGroup(d)+foodGroup(d)+g(T('Matin','Morning'),['d3k2','vitc','crea','omega','bresil'],'matin')+g(T('À fréquence cible','Target frequency'),['mct','qualia'])+
   `<div class="grp"><h3>${T('Café','Coffee')}<span class="cfn">${n?T(`${n} · ≈ ${n*CAF} mg de caféine`,`${n} · ≈ ${n*CAF} mg caffeine`):''}</span></h3>${d.coffees.map((t,i)=>`<div class="cfr"><label for="cf${i}">${T('Café','Coffee')} ${i+1}</label><input type="time" id="cf${i}" data-cf="${i}" data-orig="${t}" value="${t}" step="300" required><button class="cfx" data-cx="${i}" aria-label="${T(`Retirer le café ${i+1}`,`Remove coffee ${i+1}`)}">${ic('min')}</button></div>`).join('')}<button class="cfa" data-cadd>${ic('plus')}<span>${T('Ajouter un café','Add a coffee')}</span></button><p class="cfh">${T('Règle l’heure à laquelle tu l’as bu : c’est elle qui compte pour le sommeil.','Set the time you drank it: that is what matters for sleep.')}</p></div>`+manualGroup(d)+
   g(T('Après l’effort','After exercise'),trig)+g(T('Soir','Evening'),['mag','mela'],'soir')}
 function renderNutrients(){const n=nutrients(DAYS[state.cur]);
@@ -76,7 +76,7 @@ function drawVo2(){const sv=$('vo2c'),w=sv.clientWidth,h=200,pl=34,pr=8,pt=10,pb
  sv.setAttribute('viewBox',`0 0 ${w} ${h}`);sv.innerHTML=s}
 let vro=null;
 function renderProg(){
- renderBilBox();
+ renderBilBox();renderGoalHist();
  VO=vo2Series()||[];const vv=VO.filter(x=>x!=null);
  $('vo2').innerHTML=vv.length?`<b>${fr(vv[vv.length-1],1)}</b><span>ml/kg/min</span>${vv.length>1?`<em>${vv[vv.length-1]-vv[0]>=0?'+':'−'}${fr(Math.abs(vv[vv.length-1]-vv[0]),1)} ${T('sur la période','over the period')}</em>`:''}`:`<span>${T('Pas encore de VO2 max reçue d’Oura. Si l’app Oura en affiche une, vérifie le journal de synchro : il faut l’autorisation Heart Health.','No VO2 max received from Oura yet. If the Oura app shows one, check the sync log: the Heart Health permission is needed.')}</span>`;
  {const age=TODAY.getFullYear()-BIRTH,c=MODE==='live'?Object.values(DAYS).map(d=>d.cva).filter(x=>x!=null).pop():29;
@@ -123,7 +123,7 @@ function focusCard(sys){const card=$('card');card.querySelectorAll('.hl').forEac
 function select(s){sel=s;renderTimeline();renderSys();renderCard();colorOrgans()}
 function setDay(k){state.cur=k;const d=fromKey(k);calM=new Date(d.getFullYear(),d.getMonth(),1);if(d>weekEnd||d<=addD(weekEnd,-7))weekEnd=addD(d,3)>TODAY?TODAY:addD(d,3);renderAll()}
 function edit(fn){const d=DAYS[state.cur];fn(d);
- if(MODE==='live'){saveLive(d)}else{state.edits[d.date]={checks:{...d.checks},times:{...d.times},coffees:[...d.coffees],sauna:d.sauna,cold:d.cold,alcohol:d.alcohol,nut:{...d.nut},food:d.food};demoSave()}
+ if(MODE==='live'){saveLive(d)}else{state.edits[d.date]={checks:{...d.checks},times:{...d.times},coffees:[...d.coffees],sauna:d.sauna,cold:d.cold,alcohol:d.alcohol,nut:{...d.nut},food:d.food,...(d.goals?{goals:d.goals}:{})};demoSave()}
  renderAll()}
 
 /* ---------- événements ---------- */
@@ -358,7 +358,7 @@ function renderBento(){
  const R=plan(planMode).R.slice().sort((a,b)=>{const m=x=>{const t=/(\d\d):(\d\d)/.exec(x.slot);return t?(+t[1])*60+(+t[2]):1440};return m(a)-m(b)}),now=new Date(),nm=now.getHours()*60+now.getMinutes();
  let nextI=R.findIndex(r=>{const t=/(\d\d):(\d\d)/.exec(r.slot);return t&&(+t[1])*60+(+t[2])>=nm});
  const rhythm=`<article class="bc bc-w"><header><h3>${planMode==='today'?T('Rythme du jour','Today’s rhythm'):T('Rythme de demain','Tomorrow’s rhythm')}</h3><a class="pill" href="#plan">${T('Détails','Details')}</a></header><ol class="rh">${R.slice(0,6).map((r,i)=>`<li class="${i===nextI&&planMode==='today'&&state.cur===TK?'nx':''}"><time>${esc(r.slot)}</time><span>${esc(r.t)}</span></li>`).join('')}</ol></article>`;
- $('bento').innerHTML=rdy+load+zones+sleep+vo2+rhythm}
+ renderRecap();$('bento').innerHTML=rdy+goalsCard()+load+zones+sleep+vo2+rhythm}
 
 /* ---------- saisies du jour ---------- */
 function manualGroup(d){
@@ -405,7 +405,8 @@ function manualEdit(k,up){edit(d=>{const now=nowHM();
 /* ---------- serveur : état, enregistrement, synchro ---------- */
 let saving=Promise.resolve(),syncing=false;
 function toast(msg){const t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>{t.hidden=true},4500)}
-function saveLive(d){const body=JSON.stringify({day:d.date,patch:patchOf(d)});
+const saveLive=d=>postLog(d.date,patchOf(d));
+function postLog(day,patch){const body=JSON.stringify({day,patch});
  saving=saving.then(()=>fetch('/api/log',{method:'POST',headers:{'Content-Type':'application/json'},body}).then(r=>{
   if(r.status===401)location.href='/login';
   else if(!r.ok)return r.json().then(j=>toast(T('Non enregistré : ','Not saved: ')+(j.error||r.status)))}).catch(()=>toast(T('Hors ligne : la saisie n’est pas enregistrée.','Offline: this entry was not saved.'))))}

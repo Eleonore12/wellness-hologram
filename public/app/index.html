@@ -163,7 +163,7 @@ nav.tabs a:hover{color:var(--ink)}nav.tabs a.on{color:var(--ink);border-color:va
 </header>
 <nav class="tabs band" aria-label="Sections"><div class="wrap"><a href="#corps" class="on" data-en="Body">Corps</a><a href="#plan" data-en="Plan">À favoriser</a><a href="#checklist">Checklist</a><a href="#calendrier" data-en="Calendar and log">Calendrier et journal</a><a href="#progression" data-en="Progress">Progression</a><a href="#reglages" data-en="Connections">Connexions</a></div></nav>
 
-<section id="bentoWrap" class="band gl-only" aria-label="Vue d’ensemble" data-en-aria="Overview"><div class="wrap bento" id="bento"></div></section>
+<section id="bentoWrap" class="band gl-only" aria-label="Vue d’ensemble" data-en-aria="Overview"><div class="wrap" id="recap"></div><div class="wrap bento" id="bento"></div></section>
 
 <style>
 #corps{padding-block:20px 8px}
@@ -338,6 +338,25 @@ a.ref:hover{text-decoration-color:var(--cy)}
 .fvm{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:14px;background:rgba(220,242,255,.05)}
 .fvm span{font-size:12px;color:var(--mute)}.fvm b{font:300 26px/1.1 Saira,sans-serif;letter-spacing:-.02em}.fvm small{font:400 12px var(--mono);color:var(--dim)}
 .fva{display:flex;gap:8px;flex-wrap:wrap}.fvbtn{cursor:pointer}.fvbtn:focus-within{outline:2px solid var(--cy);outline-offset:2px}
+/* ---------- Objectifs ---------- */
+#recap{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);margin-bottom:14px}#recap:empty{display:none}
+.gl-rc{box-shadow:inset 0 0 0 1.5px rgba(143,230,255,.55)!important}.gl-rc h2{text-wrap:pretty;margin:6px 0 10px;font:400 clamp(24px,6.6vw,30px)/1.18 Saira,sans-serif;letter-spacing:-.01em}.gl-rc h2 em{font-style:normal;color:var(--mix)}
+.gl{display:flex;flex-direction:column;gap:2px;margin-top:6px}.gl hr{width:100%;border:0;border-top:1px solid var(--hair2);margin:8px 0}
+.gl-r{display:grid;grid-template-columns:62px repeat(7,minmax(0,1fr)) 32px;align-items:center;justify-items:center;min-height:40px}.gl-r b{justify-self:start;font-size:14px;font-weight:500}.gl-r output{justify-self:end;font-size:14px;font-weight:600}.gl-r output.wn,.gl-p.wn{color:var(--mix)}
+.gl-h{min-height:22px;font-size:13px;color:var(--mute)}.gl-h span.on{color:var(--cy);font-weight:600}
+.gl-b{all:unset;display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;cursor:pointer}.gl-b:focus-visible,.gl-k:focus-visible{outline:2px solid var(--cy);outline-offset:-2px;border-radius:10px}
+.gl-c{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:8px;font:600 13px Saira,sans-serif;color:#04111c;flex:none}.gl-c svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.gl-c.x{background:#dff6ff}.gl-c.t{box-shadow:inset 0 0 0 1.5px var(--cy)}.gl-c.m{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--mix) 75%,transparent)}.gl-c.n{width:5px;height:5px;border-radius:50%;background:rgba(220,242,255,.28)}
+.gl-s{margin:4px 0 0;font-size:13px;line-height:1.45;color:var(--mute)}.gl-p{margin:8px 0 0;font-size:14px;line-height:1.4}
+.gl-k{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:14px;width:100%;min-height:56px;padding:8px 4px;cursor:pointer;border-bottom:1px solid var(--hair2)}.gl-k:last-child{border-bottom:0}.gl-k b{display:block;font-size:15px;font-weight:600}.gl-k small{font-size:13px;color:var(--mute)}
+.gl-i{list-style:none;margin:4px 0 0;padding:0}.gl-i li{padding:10px 0;border-top:1px solid var(--hair2)}.gl-i li:first-child{border-top:0}.gl-i div{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.gl-i b{font-size:15px;font-weight:500}.gl-i span{font-size:13px;white-space:nowrap}.gl-i p{margin:2px 0 0;font-size:14px;line-height:1.45;color:var(--mute)}
+.gl-n{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0}.gl-n div{display:flex;flex-direction:column}.gl-n span,.gl-n small{font-size:13px;color:var(--mute)}.gl-n b{font-size:26px;line-height:1.25;font-weight:300;white-space:nowrap}.gl-n u{font-size:13px;font-weight:400;text-decoration:none;color:var(--mute)}
+#recap .gl-s{margin-bottom:14px}#recap .btn{margin-top:auto;min-height:48px;justify-content:center}
+.gl-g{display:flex;flex-direction:column;gap:8px;margin:4px 0 10px;max-width:640px}.gl-w{display:grid;grid-template-columns:62px repeat(var(--n),minmax(0,76px));gap:6px;align-items:center;text-align:center}.gl-w b{text-align:left;font-size:14px;font-weight:500}.gl-w span{font-size:12px;color:var(--mute)}.gl-w i{display:flex;align-items:center;justify-content:center;height:34px;border-radius:9px;font-style:normal;font-size:14px;font-weight:600;box-shadow:inset 0 0 0 1px var(--hair2)}.gl-w i.x{background:#dff6ff;color:#04111c;box-shadow:none}.gl-w i.m{color:var(--mix);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--mix) 60%,transparent)}
+.gl-m{margin-top:16px;max-width:640px}.gl-m h4{margin:0 0 6px;font-size:15px;font-weight:500}.gl-q{display:grid;grid-template-columns:150px minmax(0,1fr) 62px;gap:10px;align-items:center;min-height:28px;font-size:13px}.gl-q span{color:#c9dbe7}.gl-q small{color:var(--mute)}.gl-q i{height:8px;border-radius:4px;background:rgba(220,242,255,.1)}.gl-q u{display:block;height:8px;border-radius:4px;background:#dff6ff}.gl-q.of u{opacity:.45}.gl-q output{font-size:14px;font-weight:600;text-align:right;white-space:nowrap}
+@media(min-width:640px){.bc-g{grid-column:1/-1}}
+@media(min-width:900px){#recap{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1100px){.bento .bc-r{grid-row:1/span 3}.bento .bc-g{order:1;grid-column:2/span 2}.bento .bc-z{order:2}.bento .bc-w{order:3;grid-column:2/-1}}
 /* ---------- Bilan sanguin ---------- */
 .bl-box h3{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.bl-box h3 small{font:400 12px var(--mono);color:var(--dim)}
 .bl-box p{margin:0 0 14px;font-size:15px;color:#c9dbe7}
@@ -479,6 +498,7 @@ a.ref:hover{text-decoration-color:var(--cy)}
    <div class="box"><h3>VO2 max</h3><div class="big" id="vo2"></div><svg id="vo2c" aria-label="Évolution de la VO2 max sur 12 semaines" data-en-aria="VO2 max over 12 weeks"></svg></div>
    <div class="box"><h3 data-en="Cardiovascular age">Âge cardiovasculaire</h3><div id="cvaBox"></div></div>
   </div>
+  <div class="box bl-box" id="goalBox" style="margin-top:16px"></div>
   <div class="box bl-box" id="bilBox" style="margin-top:16px"></div>
   <div class="pg pg2" style="margin-top:16px">
    <div class="box"><h3 data-en="Supplement saturation · 28 days">Saturation des compléments · 28 jours</h3><div class="gs" id="sat"></div></div>
@@ -524,6 +544,7 @@ a.ref:hover{text-decoration-color:var(--cy)}
 <script src="/app/foodvisor.js"></script>
 <script src="/app/core.js"></script>
 <script src="/app/bilan.js"></script>
+<script src="/app/goals.js"></script>
 <script src="/app/ui.js"></script>
 </body>
 </html>

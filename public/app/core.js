@@ -120,6 +120,9 @@ HRMAX=S.profile?.hrMax||Math.round(208-.7*(new Date().getFullYear()-BIRTH));
    d.steps=r.steps??0;d.sitMax=r.sitMaxMin??0;d.vo2=r.vo2max??null;d.cva=r.vascularAge??null;d.readiness=r.readiness??null;
    d.sessions=(r.workouts||[]).filter(w=>w.kind!=='other'&&w.minutes>=5).map(w=>({type:w.kind,min:w.minutes,time:w.time,label:w.label,src:w.source,avgHr:w.avgHr,maxHr:w.maxHr,zones:w.zones,kcal:w.kcal,te:w.te,teAn:w.teAn,load:w.load,intensity:w.intensity,hrSrc:w.hrSrc}));
    {const sw=(r.workouts||[]).find(w=>/sauna/i.test(w.label)&&w.maxHr);d.saunaHr=sw?{avg:sw.avgHr,max:sw.maxHr,src:sw.hrSrc}:null}
+   // Objectifs : sport d'au moins 15 min (marche, sauna et tâches ménagères exclus), et sauna vu par un tag ou une activité.
+   d.sportN=(r.workouts||[]).filter(w=>w.minutes>=15&&!/walk|marche|sauna|house|clean|garden|meditat|breath|^other$/i.test(w.label)).length;
+   d.saunaDay=(r.workouts||[]).some(w=>/sauna/i.test(w.label))||(r.tags||[]).some(t=>t.kind==='sauna');
    // Toutes les activités avec zones (marche comprise, sauna exclu) : c'est ce que compte Oura dans ses minutes par zone.
    d.zoneActs=(r.workouts||[]).filter(w=>w.zones&&w.zones.some(v=>v>0)&&!/sauna/i.test(w.label)).map(w=>({zones:w.zones,label:w.label,min:w.minutes}));
    const tags=r.tags||[],tg=k=>tags.filter(t=>t.kind===k);
@@ -127,7 +130,7 @@ HRMAX=S.profile?.hrMax||Math.round(208-.7*(new Date().getFullYear()-BIRTH));
    if(tg('cold').length)d.cold={min:2,temp:10,time:tg('cold')[0].time};
    d.coffees=tg('coffee').map(t=>t.time).sort();d.alcohol=tg('alcohol').length}
   if(m.sauna!==undefined)d.sauna=m.sauna;if(m.cold!==undefined)d.cold=m.cold;if(m.coffees)d.coffees=[...m.coffees];if(m.alcohol!=null)d.alcohol=m.alcohol;if(m.prot!==undefined)d.nut.prot=m.prot;if(m.food!==undefined)d.food=m.food;
-  d.checks={...(m.checks||{})};d.times={...(m.times||{})};
+  d.goals={...(m.goals||{})};d.checks={...(m.checks||{})};d.times={...(m.times||{})};
   DAYS[k]=d;dt=addD(dt,1)}
  // VO2 max et âge cardiovasculaire : historique d'un an, posé sur les jours connus
  for(const x of S.heart?.vo2||[])if(DAYS[x.day])DAYS[x.day].vo2=x.v;
