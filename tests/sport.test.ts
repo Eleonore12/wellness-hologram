@@ -9,7 +9,7 @@ function load(days: any[] = [], sport: any = null, now = '2027-01-01T18:00:00') 
   const el = { addEventListener() {}, innerHTML: '', style: {}, classList: { add() {}, remove() {}, toggle() {} } };
   const ctx: any = vm.createContext({ Date: D, console, localStorage: { getItem: () => null, setItem() {} }, document: { addEventListener() {}, getElementById: () => el, documentElement: { lang: 'fr' }, querySelector: () => null }, setInterval() {}, navigator: {}, location: {}, window: {}, matchMedia: () => ({ matches: false }) });
   const src = ['core.js', 'goals.js', 'sport.js'].map((f) => readFileSync(`public/app/${f}`, 'utf8')).join('\n');
-  vm.runInContext(src + '\n;globalThis.API={load:s=>{MODE="live";loadLive(s);state.cur=TK},parseSport,musOf,guessLabel,exKey,exMus,nextTarget,lastSame,nextAdvice,dayEntries,gWeek,spLabel,zoneGap,day:k=>DAYS[k]};', ctx);
+  vm.runInContext(src + '\n;globalThis.API={load:s=>{MODE="live";loadLive(s);state.cur=TK},parseSport,musOf,guessLabel,exKey,exMus,nextTarget,lastSame,nextAdvice,dayEntries,dayAll,gWeek,spLabel,zoneGap,day:k=>DAYS[k]};', ctx);
   ctx.API.load({ days, manual: {}, sources: {}, sport });
   return ctx.API;
 }
@@ -121,6 +121,7 @@ describe('sessions and detected activities', () => {
       const g = a.gWeek('2026-12-28'), d = J(a.day('2027-01-01'));
       expect([g.sport, g.sauna, d.sauna.min, d.saunaHr.max]).toEqual([1, 1, 75, 131]);
       expect(a.dayEntries('2027-01-01').map((e: any) => e.act.label)).toEqual(['strengthTraining']);
+      expect(J(a.dayAll('2027-01-01')).map((e: any) => [e.heat ?? 'sport', e.min])).toEqual([['sport', 52], [name === 'Sauna et bain froid' ? 'both' : 'sauna', 75]]);
       expect(d.cold).toEqual(name === 'Sauna et bain froid' ? { min: 2, temp: 10, time: '19:25', est: 1 } : null);
     }
   });

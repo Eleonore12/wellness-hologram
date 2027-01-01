@@ -157,6 +157,12 @@ function applySport(){const by={};SPORT.sessions.forEach(s=>(by[s.day]=by[s.day]
 /** Tout ce qui s'est passé un jour : séances notées, puis séances détectées pas encore complétées. */
 function dayEntries(k){const d=DAYS[k],list=d&&d.sport?d.sport:SPORT.sessions.filter(s=>s.day===k).map(s=>({s,act:null}));
  return[...list.map(x=>({s:x.s,act:x.act,day:k,time:x.s.time,min:x.act?x.act.min:x.s.min})),...((d&&d.todo)||[]).filter(a=>a.min>=15).map(a=>({s:null,act:a,day:k,time:a.time,min:a.min}))].sort((a,b)=>a.time<b.time?-1:1)}
+/** Sauna et bain froid d'un jour : une activité à part entière, avec son propre objectif. Ne vise aucun muscle et ne compte jamais comme du sport. */
+function heatOf(k){const d=DAYS[k];if(!d||!(d.sauna||d.cold))return null;const s=d.sauna,c=d.cold;
+ return{heat:s?c?'both':'sauna':'cold',day:k,time:s?s.time:c.time,min:s?s.n*s.min:c.min,src:s?s.act||null:c.act||null,hr:s?d.saunaHr||null:null,cold:c||null}}
+const heatName=h=>({sauna:T('Sauna','Sauna'),cold:T('Bain froid','Cold plunge'),both:T('Sauna et bain froid','Sauna and cold plunge')}[h.heat]);
+/** Toutes les activités du jour, dans l'ordre : sport et sauna. */
+const dayAll=k=>[...dayEntries(k),heatOf(k)].filter(Boolean).sort((a,b)=>a.time<b.time?-1:1);
 const actMus=a=>({course:TYM.run,cardio:TYM.cardio,hiit:TYM.hiit}[a.type]||null);
 const actName=a=>({muscu:T('Musculation','Strength'),course:'Run',hiit:'HIIT',cardio:'Cardio'}[a.type]||cap1(String(a.label||T('Autre','Other')).replace(/_/g,' ')));
 

@@ -65,9 +65,11 @@ const musLabel=lv=>{const a=topMus(lv),p=a.filter(k=>lv[k]===2).map(mN),s=a.filt
 /* ---------- accueil ---------- */
 const COLS={glutes:'#c3b0ff',abs:'#dff6ff',legs:'#ffb9d6',upper:'#8fb4e8',full:'#f3c66d',strength:'#dff6ff',run:'#62d6ff',cardio:'#7fd8d0',hyrox:'#8fe3b0',hiit:'#ffd08a',mobility:'#c8d3dc'};
 const spCol=s=>COLS[s.zones[0]]||COLS[s.type]||'#b9c8d6';
-function allEntries(){const ks=new Set(SPORT.sessions.map(s=>s.day));for(const k in DAYS)if(DAYS[k].todo&&DAYS[k].todo.length)ks.add(k);return[...ks].filter(k=>k<=TK).sort().reverse()}
+function allEntries(){const ks=new Set(SPORT.sessions.map(s=>s.day));for(const k in DAYS)if(DAYS[k].todo&&DAYS[k].todo.length||heatOf(k))ks.add(k);return[...ks].filter(k=>k<=TK).sort().reverse()}
 const entMus=e=>e.s?musOf(e.s).lv:actMus(e.act)||{};
-const entName=e=>e.s?spName(e.s):actName(e.act);
+const entName=e=>e.heat?heatName(e):e.s?spName(e.s):actName(e.act);
+const HEATC='#ffab70';
+const entChip=e=>{const lab=e.heat?(e.heat==='cold'?T('Froid','Cold'):'Sauna'):e.s?spShort(e.s):({muscu:T('Muscu','Gym'),course:'Run',hiit:'HIIT',cardio:'Cardio'}[e.act.type]||T('Autre','Other')),c=e.heat?HEATC:e.s?spCol(e.s):null;return `<i class="${c?'':'o'}" ${c?`style="--k:${c}"`:''}>${esc(lab)}</i>`};
 function holoData(){const days=allEntries();
  if(SP.mode==='week'){const from=key(addD(TODAY,-6)),es=days.filter(k=>k>=from).flatMap(dayEntries),lv=es.reduce((a,e)=>maxMus(a,entMus(e)),{});const td=es.filter(e=>!e.s&&!actMus(e.act)).length;return{lv,cap:es.length?gPl(es.length,'séance','séances','session','sessions')+T(' sur 7 jours',' in 7 days')+(td?T(`, dont ${td} à compléter`,`, ${td} to complete`):''):T('Aucune séance sur 7 jours','No session in 7 days')}}
  for(const k of days)for(const e of dayEntries(k).reverse()){const lv=entMus(e);if(Object.keys(lv).length)return{lv,cap:entName(e)+' · '+spDate(k)}}
@@ -82,7 +84,6 @@ function nextCard(){const a=nextAdvice(),f=a.first,ph=[];
  else ph.push(a.st==='build'?T('Ta récupération est bonne : tu peux charger.','Your recovery is good: you can push.'):f.k==='force'?T('Récupération moyenne : garde 2 à 3 répétitions en réserve.','Average recovery: keep 2 to 3 reps in reserve.'):T('Récupération moyenne : reste à une intensité contrôlée.','Average recovery: keep the intensity under control.'));
  const sk=x=>x.skip&&x.skip.length?T(`Sans ${join2(x.skip.map(z=>lc(spZ(z))))} : travaillé il y a moins de 48 h.`,`Without ${join2(x.skip.map(z=>lc(spZ(z))))}: trained less than 48 h before.`):'';
  if(f.ex&&sk(f))ph.push(sk(f));
- if(a.left)ph.push(T(`Il te reste ${gPl(a.left,'séance','séances')} pour tenir ton objectif de la semaine.`,`${gPl(a.left,'','','session','sessions')} left to meet your weekly goal.`));
  const own=x=>x.ex&&x.ex.some(e=>e.own),F=a.force;
  return `<article class="sp-c"><header><h2>${T('Prochaine séance','Next session')}</h2><span class="pill">${esc(cap1(spWhen(f.day)))}</span></header><h3>${esc(f.t)}</h3><p>${esc(ph.join(' '))}</p>${f.ex?exList(f.ex):''}`+
   (F?`<div class="sp-f"><header><h2>${T('Prochaine séance de force','Next strength session')}</h2><span class="pill">${esc(cap1(spWhen(F.day)))}</span></header><h4>${esc(F.t)}</h4>${sk(F)?`<p>${esc(sk(F))}</p>`:''}${exList(F.ex)}</div>`:'')+
@@ -91,19 +92,25 @@ function nextCard(){const a=nextAdvice(),f=a.first,ph=[];
 function calCard(){const end=addD(fromKey(gMon(TK)),6+SP.off*35),start=addD(end,-34),ks=[...Array(35)].map((_,i)=>key(addD(start,i))),mo=[...new Set(ks.map(k=>k.slice(0,7)))].filter(m=>ks.filter(k=>k.startsWith(m)).length>2),mn=k=>MO[+k.slice(5)-1];
  const first=[...allEntries()].pop()||TK,more=first<ks[0],ttl=mo.length===1?`${mn(mo[0])} ${mo[0].slice(0,4)}`:`${mn(mo[0])}${T(' et ',' and ')}${mn(mo[mo.length-1])} ${mo[mo.length-1].slice(0,4)}`;
  return `<article class="sp-c sp-cal"><header><button data-sp="cal" data-v="-1" ${more?'':'disabled'} aria-label="${T('5 semaines avant','5 weeks earlier')}">${ic('l')}</button><h2>${esc(cap1(ttl))}</h2><button data-sp="cal" data-v="1" ${SP.off<0?'':'disabled'} aria-label="${T('5 semaines après','5 weeks later')}">${ic('r')}</button></header>
- <div class="sp-wk" aria-hidden="true">${[1,2,3,4,5,6,0].map(i=>`<span>${WD[i].slice(0,1).toUpperCase()}</span>`).join('')}</div><div class="sp-gr">${ks.map(k=>{const es=k<=TK?dayEntries(k):[],e=es[0];
-  return `<button data-sp="day" data-k="${k}" ${k>TK?'disabled':''} aria-pressed="${k===SP.day}" class="${k===TK?'td':''}" aria-label="${esc(spDate(k)+(es.length?' : '+es.map(entName).join(', '):''))}"><span>${+k.slice(8)}</span>${e?`<i class="${e.s?'':'o'}" ${e.s?`style="--k:${spCol(e.s)}"`:''}>${esc(e.s?spShort(e.s):({muscu:T('Muscu','Gym'),course:'Run',hiit:'HIIT',cardio:'Cardio'}[e.act.type]||T('Autre','Other')))}</i>${es.length>1?`<u>+${es.length-1}</u>`:''}`:'<i class="z"></i>'}</button>`}).join('')}</div>
- <p class="sp-lg"><span><i style="--k:#dff6ff"></i>${T('notée','logged')}</span><span><i class="o"></i>${T('détectée','detected')}</span></p></article>`}
-function entCard(e){const k=e.day,lv=entMus(e),has=Object.keys(lv).length,a=e.act;
+ <div class="sp-wk" aria-hidden="true">${[1,2,3,4,5,6,0].map(i=>`<span>${WD[i].slice(0,1).toUpperCase()}</span>`).join('')}</div><div class="sp-gr">${ks.map(k=>{const es=k<=TK?dayAll(k):[];
+  return `<button data-sp="day" data-k="${k}" ${k>TK?'disabled':''} aria-pressed="${k===SP.day}" class="${k===TK?'td':''}" aria-label="${esc(spDate(k)+(es.length?' : '+es.map(entName).join(', '):''))}"><span>${+k.slice(8)}</span>${es.length?es.slice(0,2).map(entChip).join('')+(es.length>2?`<u>+${es.length-2}</u>`:''):'<i class="z"></i>'}</button>`}).join('')}</div>
+ <p class="sp-lg"><span><i style="--k:#dff6ff"></i>${T('notée','logged')}</span><span><i class="o"></i>${T('détectée','detected')}</span><span><i style="--k:${HEATC}"></i>${T('sauna','sauna')}</span></p></article>`}
+function heatCard(h){const w=gWeek(gMon(h.day)).sauna,sub=[`${h.min} min`,hh(h.time),h.hr&&h.hr.max?T(`FC max ${h.hr.max} bpm`,`max HR ${h.hr.max} bpm`):'',h.src||''].filter(Boolean).join(' · '),co=h.heat==='both'?h.cold.est?T('Bain froid juste après, durée estimée à 2 min.','Cold plunge right after, estimated at 2 min.'):T(`Bain froid de ${h.cold.min} min à ${hh(h.cold.time)}.`,`${h.cold.min} min cold plunge at ${h.cold.time}.`):'';
+ return `<article class="sp-c sp-ht"><header><h3>${esc(heatName(h))}</h3>${h.heat==='cold'?'':`<span class="pill">${gMon(h.day)===gMon(TK)?T(`${w} sur ${GOAL.sauna} cette semaine`,`${w} of ${GOAL.sauna} this week`):T(`${w} sur ${GOAL.sauna} cette semaine-là`,`${w} of ${GOAL.sauna} that week`)}</span>`}</header><small>${esc(sub)}</small>${co?`<p>${co}</p>`:''}<button class="sp-g" data-sp="heat" data-k="${h.day}" data-v="${h.heat==='cold'?'cold':'sauna'}">${T('Voir l’effet sur ton corps','See the effect on your body')}</button></article>`}
+function entCard(e){if(e.heat)return heatCard(e);const k=e.day,lv=entMus(e),has=Object.keys(lv).length,a=e.act;
  const sub=[`${e.min} min`,hh(e.time),a&&a.avgHr?`${a.avgHr} bpm`:''].filter(Boolean).join(' · ');
  if(!e.s)return `<article class="sp-c sp-todo"><div><b>${esc(actName(a))}</b><small>${sub} · ${a.src==='garmin'?'Garmin':'Oura'}</small></div><button class="sp-g" data-sp="fill" data-k="${k}" data-v="${e.time}">${T('Compléter','Complete')}</button></article>`;
  const m=musOf(e.s),p=readS(e.s),main=topMus(m.lv,m.n).filter(x=>m.lv[x]===2).slice(0,3).map(mN);
  return `<article class="sp-c sp-e ${has?'':'nm'}">${has?`<div class="sp-mini" data-lv='${JSON.stringify(m.lv)}'></div>`:''}<div><span class="pill">${esc(spLabel(e.s))}</span><b>${m.sets&&p.ex.length?`${gPl(p.ex.length,'exercice','exercices','exercise','exercises')}, ${gPl(m.sets,'série','séries','set','sets')}`:`${e.min} min`}</b><small>${sub}</small>${main.length?`<p>${esc(cap1(join2(main.map((x,i)=>i?lc(x):x))))}</p>`:''}<button class="sp-g" data-sp="open" data-v="${e.s.id}">${T('Voir la séance','View session')}</button></div></article>`}
-function dayPanel(){const k=SP.day,es=dayEntries(k);
- return `<section class="sp-day" aria-live="polite"><h2>${esc(cap1(spDate(k)))}</h2>${es.map(entCard).join('')||`<p>${T('Aucune séance ce jour-là.','No session that day.')}</p>`}<button class="sp-t" data-sp="new" data-k="${k}">${k===TK?T('Ajouter une séance aujourd’hui','Add a session today'):T('Ajouter une séance ce jour-là','Add a session on that day')}</button></section>`}
-function sportHome(){const days=allEntries(),l=days[0],w=gWeek(gMon(TK)).sport,H=holoData();if(!SP.day)SP.day=l&&l>=key(addD(TODAY,-27))?l:TK;
- const e=l?dayEntries(l).reverse()[0]:null,t1=e?`${entName(e)} ${spWhen(l)}.`:T('Ta première séance commence ici.','Your first session starts here.'),t2=w>=GOAL.sport?T(`${w}\u00a0séances cette semaine : objectif tenu.`,`${w}\u00a0sessions this week: goal met.`):T(`${w}\u00a0séance${w>1?'s':''} sur ${GOAL.sport} cette semaine.`,`${w} of ${GOAL.sport}\u00a0sessions this week.`),top=e&&!e.s&&e.act.type==='muscu';
- return `<div class="sp-home"><h1 class="sp-h">${esc(t1)} <span>${esc(t2)}</span></h1>${top?todoCard():''}
+function dayPanel(){const k=SP.day,es=dayAll(k);
+ return `<section class="sp-day" aria-live="polite"><h2>${esc(cap1(spDate(k)))}</h2>${es.map(entCard).join('')||`<p>${T('Aucune activité ce jour-là.','No activity that day.')}</p>`}<button class="sp-t" data-sp="new" data-k="${k}">${k===TK?T('Ajouter une séance aujourd’hui','Add a session today'):T('Ajouter une séance ce jour-là','Add a session on that day')}</button></section>`}
+/** Deux objectifs séparés : le sport et le sauna. */
+function goalTiles(w){const t=(n,g,l,c)=>`<div style="--k:${c}"><span>${l}</span><b>${n}<small> / ${g}</small></b><i>${[...Array(g)].map((_,i)=>`<u class="${i<n?'on':''}"></u>`).join('')}</i></div>`;
+ return `<div class="sp-gt" role="group" aria-label="${T('Objectifs de la semaine','Weekly goals')}">${t(w.sport,GOAL.sport,T('Sport cette semaine','Sport this week'),'#dff6ff')}${t(w.sauna,GOAL.sauna,T('Sauna cette semaine','Sauna this week'),HEATC)}</div>`}
+function sportHome(){const days=allEntries(),l=days[0],w=gWeek(gMon(TK)),H=holoData();if(!SP.day)SP.day=l&&l>=key(addD(TODAY,-27))?l:TK;
+ const all=l?dayAll(l):[],names=[...new Set(all.flatMap(x=>x.heat==='both'?[heatName({heat:'sauna'}),heatName({heat:'cold'})]:[entName(x)]))].slice(0,3),e=l?dayEntries(l).reverse()[0]:null,t1=names.length?`${join2(names.map((n,i)=>i?lc(n).replace(/^(run|hyrox|hIIT)$/i,m=>({run:'run',hyrox:'Hyrox',hiit:'HIIT'}[m.toLowerCase()])):n))} ${spWhen(l)}.`:T('Ta première séance commence ici.','Your first session starts here.');
+ const a=Math.max(0,GOAL.sport-w.sport),b=Math.max(0,GOAL.sauna-w.sauna),left=join2([a?gPl(a,'séance','séances','session','sessions'):'',b?gPl(b,'sauna','saunas','sauna','saunas'):''].filter(Boolean)).replace(/(\d) /g,'$1\u00a0'),t2=left?T(`Il reste ${left} cette semaine.`,`${left} to go this week.`):T('Objectifs de la semaine tenus.','Weekly goals met.'),top=e&&!e.s&&e.act.type==='muscu';
+ return `<div class="sp-home"><h1 class="sp-h">${esc(t1)} <span>${esc(t2)}</span></h1>${goalTiles(w)}${top?todoCard():''}
  <div class="sp-a"><div class="sp-holo"></div><div class="sp-leg"><span><i></i>${T('Principal','Main')}</span><span><i class="s"></i>${T('Secondaire','Secondary')}</span></div><p class="sp-cap">${esc(H.cap)}</p>
  <div class="sp-two" role="group" aria-label="${T('Période','Period')}"><button data-sp="mode" data-v="last" aria-pressed="${SP.mode==='last'}">${T('Dernière séance','Last session')}</button><button data-sp="mode" data-v="week" aria-pressed="${SP.mode==='week'}">${T('7 derniers jours','Last 7 days')}</button></div>
  <button class="sp-p" data-sp="new" data-k="${TK}">${T('Ajouter une séance','Add a session')}</button></div>
@@ -189,6 +196,7 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('button')
  else if(a==='day'){SP.day=k;const y=scrollY;renderSport();scrollTo(0,y);const p=document.querySelector('.sp-day');if(p)p.scrollIntoView({behavior:reduce?'auto':'smooth',block:'nearest'})}
  else if(a==='new'||a==='fill')go('new',{draft:newDraft(k,a==='fill'?v:null)});
  else if(a==='open')go('show',{id:v});
+ else if(a==='heat'){setView('home');setDay(k);if(A.some(x=>x.id===v))select({t:'a',id:v});$('stage').scrollIntoView({behavior:reduce?'auto':'smooth'})}
  else if(a==='edit'){const s=SPORT.sessions.find(x=>x.id===v),e=dayEntries(s.day).find(x=>x.s&&x.s.id===v);go('new',{draft:{...s,zones:[...s.zones],set:true,mus:{},act:e&&e.act?e.act.time:null,hand:!(e&&e.act),edit:true}})}
  else if(a==='back'){if(SP.view==='new'){const was=D&&D.edit?D.id:null;SP.draft=null;keepDraft();was?go('show',{id:was}):go('home')}else go('home')}
  else if(a==='hand'){D.hand=true;$('spW').innerHTML=whenPanel()}
