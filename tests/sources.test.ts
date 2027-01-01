@@ -3,7 +3,7 @@ import { applyPatch } from '../lib/manual';
 import { garminWorkout, normalizeGarmin } from '../lib/sources/garmin';
 import { workoutKind } from '../lib/sources/kinds';
 import { mergeSources, overlaps, upsertDays } from '../lib/sources/merge';
-import { localTime, longestInactive, normalizeOura, ouraWorkout } from '../lib/sources/oura';
+import { addNames, localTime, longestInactive, normalizeOura, ouraWorkout } from '../lib/sources/oura';
 import type { DailyRecord } from '../lib/types';
 
 const empty = { dailyActivity: [], dailyReadiness: [], sleep: [], workouts: [], tags: [], vo2: [], cardioAge: [] };
@@ -38,6 +38,16 @@ describe('Oura', () => {
     const d = days[0];
     expect(d).toMatchObject({ sleepMin: 412, deepMin: 58, bedtime: '23:40', hrvMs: 58, restingHr: 54, respRate: 14.6, readiness: 78, tempDev: 0.08, steps: 6240, sitMaxMin: 30, vascularAge: 29, vo2max: 39.1 });
     expect(d.tags).toEqual([{ kind: 'coffee', time: '15:10' }, { kind: 'sauna', time: '18:15' }]);
+  });
+  it('reads the name given by hand, and adds it to stored days without losing heart rate', () => {
+    const raw = { day: '2026-12-17', activity: 'other', label: ' Sauna et bain froid ', start_datetime: '2026-12-17T18:10:00+01:00', end_datetime: '2026-12-17T19:25:00+01:00' };
+    expect(ouraWorkout(raw)).toMatchObject({ kind: 'other', label: 'other', name: 'Sauna et bain froid', minutes: 75 });
+    expect(ouraWorkout({ ...raw, label: 'Pilates' }).kind).toBe('muscu');
+    expect(ouraWorkout({ ...raw, label: null }).name).toBeUndefined();
+    const old: DailyRecord[] = [{ day: '2026-12-17', tags: [], workouts: [{ source: 'oura', kind: 'other', label: 'other', time: '18:10', minutes: 75, avgHr: 102 }, { source: 'garmin', kind: 'course', label: 'running', time: '18:10', minutes: 30 }] }];
+    const next = addNames(old, [raw]);
+    expect(next[0].workouts[0]).toMatchObject({ name: 'Sauna et bain froid', avgHr: 102 });
+    expect(next[0].workouts[1].name).toBeUndefined();
   });
   it('maps workouts to engine kinds', () => {
     const w = ouraWorkout({ activity: 'strengthTraining', start_datetime: '2026-12-17T12:30:00+01:00', end_datetime: '2026-12-17T13:15:00+01:00' });

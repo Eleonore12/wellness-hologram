@@ -330,7 +330,7 @@ function manualGroup(d){
  const sa=d.sauna,co=d.cold;
  return `<div class="grp"><h3>${T('Saisies du jour','Today’s entries')}</h3>`+
   st('Sauna',sa&&sa.act?`${sa.min} min · ${hh(sa.time)} · ${sa.act}`:sa?T(`${sa.n} × ${sa.min} min à ${sa.temp} °C · ${hh(sa.time)}`,`${sa.n} × ${sa.min} min at ${sa.temp} °C · ${sa.time}`):T('séances de 15 min à 80 °C','15 min sessions at 80 °C'),sa?sa.n:0,'sauna')+
-  st(T('Bain froid','Cold plunge'),co?T(`${co.min} min à ${co.temp} °C · ${hh(co.time)}`,`${co.min} min at ${co.temp} °C · ${co.time}`):T('minutes à 10 °C','minutes at 10 °C'),co?co.min:0,'cold')+
+  st(T('Bain froid','Cold plunge'),co?(co.est?T('durée estimée, à ajuster','estimated length, adjust it'):T(`${co.min} min à ${co.temp} °C · ${hh(co.time)}`,`${co.min} min at ${co.temp} °C · ${co.time}`)):T('minutes à 10 °C','minutes at 10 °C'),co?co.min:0,'cold')+
   st(T('Alcool','Alcohol'),T('verres','drinks'),d.alcohol||0,'alc')+'</div>'}
 /* ---------- assiette Foodvisor ---------- */
 function foodGroup(d){const f=d.food,row=(l,v,t,u)=>`<div class="fvm"><span>${l}</span><b>${fr(v)}</b><small>/ ${fr(t)} ${u}</small></div>`;

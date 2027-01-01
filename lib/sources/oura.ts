@@ -143,10 +143,27 @@ export function longestInactive(class5: string | undefined): number | undefined 
   return best * 5;
 }
 
+/** Nom saisi à la main dans l'app Oura, envoyé à part du type d'activité. */
+const workoutName = (w: any): string | undefined => (typeof w.label === 'string' && w.label.trim() ? w.label.trim().slice(0, 60) : undefined);
+
+/** Séances seules, pour relire les noms donnés avant que l'app ne les garde. */
+export const fetchWorkouts = (token: string, start: string, end: string): Promise<any[]> => collection(token, 'workout', start, end);
+
+/** Ajoute aux journées déjà stockées les noms manquants, sans toucher au reste (fréquence cardiaque comprise). */
+export function addNames(days: DailyRecord[], workouts: any[]): DailyRecord[] {
+  const names = new Map(workouts.filter(workoutName).map((w) => [`${w.day} ${localTime(w.start_datetime)}`, w]));
+  return days.map((d) => (d.workouts ?? []).some((w) => w.source === 'oura' && !w.name && names.has(`${d.day} ${w.time}`))
+    ? { ...d, workouts: d.workouts.map((w) => {
+      const o = w.source === 'oura' && !w.name ? names.get(`${d.day} ${w.time}`) : undefined;
+      return o ? { ...w, name: workoutName(o), kind: /^other$/i.test(w.label) ? workoutKind(workoutName(o)!) : w.kind } : w;
+    }) } : d);
+}
+
 export function ouraWorkout(w: any, hrMax = 186): Workout {
   const minutes = Math.max(0, Math.round((Date.parse(w.end_datetime) - Date.parse(w.start_datetime)) / 60000)) || 0;
   const label = String(w.activity ?? 'activity');
-  const out: Workout = { source: 'oura', kind: workoutKind(label), label, time: localTime(w.start_datetime) ?? '12:00', minutes };
+  const name = workoutName(w);
+  const out: Workout = { source: 'oura', kind: workoutKind(name && /^other$/i.test(label) ? name : label), label, ...(name ? { name } : {}), time: localTime(w.start_datetime) ?? '12:00', minutes };
   if (typeof w.intensity === 'string') out.intensity = w.intensity;
   if (typeof w.calories === 'number') out.kcal = Math.round(w.calories);
   const st = w._hr ? statsFromSeries(w._hr, Date.parse(w.start_datetime), Date.parse(w.end_datetime), hrMax) : undefined;

@@ -104,9 +104,9 @@ describe('sessions and detected activities', () => {
     expect(a.dayEntries('2027-01-01').length).toBe(1);
     expect(a.dayEntries('2027-01-01')[0].act.avgHr).toBe(118);
   });
-  it('counts a workout nothing detected, and one Oura only called "other"', () => {
+  it('counts a workout nothing detected, and one the watch only called "other"', () => {
     expect(load([day('2027-01-01', [])], sp(S({}))).gWeek('2026-12-28').sport).toBe(1);
-    const o = load([day('2027-01-01', [w('other', 'other', 40)])], sp(S({})));
+    const o = load([day('2027-01-01', [{ ...w('other', 'other', 40), source: 'garmin' }])], sp(S({})));
     expect([o.gWeek('2026-12-28').sport, o.day('2027-01-01').sessions[0].type]).toEqual([1, 'muscu']);
     expect(load([day('2027-01-01', [])], sp(S({ min: 10 }))).gWeek('2026-12-28').sport).toBe(0);
   });
@@ -114,6 +114,21 @@ describe('sessions and detected activities', () => {
     const a = load([day('2027-01-01', [w('running', 'course', 30, '18:00'), w('walking', 'other', 40, '11:20'), w('sauna', 'other', 45, '19:00')])], sp(S({})));
     expect(a.gWeek('2026-12-28').sport).toBe(2);
     expect(a.dayEntries('2027-01-01').map((e: any) => !!e.s)).toEqual([true, false]);
+  });
+  it('takes an Oura "Other" as a sauna: its own goal, never a workout', () => {
+    for (const name of [undefined, 'Sauna', 'Sauna et bain froid']) {
+      const a = load([day('2027-01-01', [{ ...w('other', 'other', 75, '18:10'), name, maxHr: 131 }, w('strengthTraining', 'muscu', 52)])], sp());
+      const g = a.gWeek('2026-12-28'), d = J(a.day('2027-01-01'));
+      expect([g.sport, g.sauna, d.sauna.min, d.saunaHr.max]).toEqual([1, 1, 75, 131]);
+      expect(a.dayEntries('2027-01-01').map((e: any) => e.act.label)).toEqual(['strengthTraining']);
+      expect(d.cold).toEqual(name === 'Sauna et bain froid' ? { min: 2, temp: 10, time: '19:25', est: 1 } : null);
+    }
+  });
+  it('still shows an "Other" renamed to a real sport, and a cold plunge on its own is not a sauna', () => {
+    const a = load([day('2027-01-01', [{ ...w('other', 'muscu', 45), name: 'Pilates' }, { ...w('other', 'other', 4, '18:00'), name: 'Bain froid' }])], sp());
+    expect([a.gWeek('2026-12-28').sport, a.gWeek('2026-12-28').sauna]).toEqual([1, 0]);
+    expect(a.dayEntries('2027-01-01').map((e: any) => e.act.label)).toEqual(['Pilates']);
+    expect(J(a.day('2027-01-01').cold)).toEqual({ min: 4, temp: 10, time: '18:00' });
   });
   it('compares with the last time and raises reps before weight', () => {
     const a = load([], sp(S({ id: 'old', day: '2026-12-15', text: 'Crunch poulie haute\n3x10 à 13.6kg' }), S({ text: 'Crunch debout à la poulie haute\n3x10 à 15.9kg' })));

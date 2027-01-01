@@ -2,7 +2,7 @@ import { garminKept, pullGarmin, typeCounts } from './garmin';
 import { garminConfigured, garminFields, keyDaysLeft } from './sources/garmin';
 import { tanaka } from './sources/hr';
 import { droppedGarmin, mergeSources, upsertDays } from './sources/merge';
-import { fetchOura, freshTokens, heartHistory, normalizeOura, ouraConfigured, type OuraRaw } from './sources/oura';
+import { addNames, fetchOura, fetchWorkouts, freshTokens, heartHistory, normalizeOura, ouraConfigured, type OuraRaw } from './sources/oura';
 import * as store from './store';
 import type { DailyRecord } from './types';
 
@@ -14,7 +14,7 @@ export async function sync(): Promise<{ ok: boolean; log: string[]; days: number
   const end = new Date(Date.now() + 86400000);
   const start = new Date(Date.now() - (existing.length ? 14 : 90) * 86400000);
   let oura: DailyRecord[] = [], garmin: DailyRecord[] = [];
-  let raw: OuraRaw | null = null, ouraLine = '', acts: any[] = [];
+  let raw: OuraRaw | null = null, ouraLine = '', acts: any[] = [], named: any[] | null = null;
 
   const tokens = await store.getOuraTokens();
   if (tokens && ouraConfigured()) {
@@ -24,6 +24,10 @@ export async function sync(): Promise<{ ok: boolean; log: string[]; days: number
       const diag: string[] = [];
       raw = await fetchOura(t.access_token, iso(start), iso(end), diag);
       log.push(...diag);
+      if (existing.length && !(await store.getNamesDone())) {
+        const from = new Date(Date.now() - 180 * 86400000);
+        named = await fetchWorkouts(t.access_token, iso(from), iso(end)).catch(() => null);
+      }
       ouraLine = `sommeil ${raw.sleep.length}, séances ${raw.workouts.length}, tags ${raw.tags.length}`;
     } catch (e) { log.push(`Oura : ${(e as Error).message}`); }
   } else log.push('Oura : pas encore connecté');
@@ -69,7 +73,13 @@ export async function sync(): Promise<{ ok: boolean; log: string[]; days: number
     log.push(`Garmin : ${garminActs} activités, ${added} ajoutées (absentes d’Oura)${recent.length ? ` · dernières : ${recent.join(', ')}` : ''}${dup.length ? ` · déjà dans Oura : ${dup.slice(-3).join(' ; ')}` : ''}`);
     await store.setGarminStatus({ ok: true, at: stamp, activities: garminActs, added, types: typeCounts(garmin) });
   } else if (garminErr) await store.setGarminStatus({ ok: false, at: stamp, error: garminErr });
-  const all = upsertDays(existing, merged);
+  let all = upsertDays(existing, merged);
+  if (named) {
+    all = addNames(all, named);
+    await store.setNamesDone();
+  }
+  const others = oura.flatMap((d) => d.workouts).filter((w) => /^other$/i.test(w.label));
+  if (others.length) log.push(`Activités Oura « Other » : ${others.length}, dont ${others.filter((w) => w.name).length} avec un nom (${[...new Set(others.map((w) => w.name).filter(Boolean))].slice(0, 4).join(', ') || 'aucun'})`);
   await writeLog();
   await store.setDays(all);
   await store.setLastSync(stamp);

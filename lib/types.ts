@@ -6,6 +6,8 @@ export interface Workout {
   kind: WorkoutKind;
   /** Libellé brut de la source (ex. « strength_training », « cycling »). */
   label: string;
+  /** Nom donné à la main dans Oura. Une activité « Other » est renommée « Sauna » ou « Sauna et bain froid », car Oura n'a pas ce type. */
+  name?: string;
   /** Heure locale de début, HH:MM. */
   time: string;
   minutes: number;

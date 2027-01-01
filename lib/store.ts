@@ -49,6 +49,7 @@ const K = {
   heart: 'holo:heart',
   labs: 'holo:labs',
   sport: 'holo:sport',
+  names: 'holo:ouraNames',
 };
 
 export const getOuraTokens = () => store().get<OuraTokens>(K.oura);
@@ -84,6 +85,10 @@ export const setHeart = (h: HeartHistory) => store().set(K.heart, h);
 
 export const getLabs = async () => (await store().get<LabPanel[]>(K.labs)) ?? [];
 export const setLabs = (l: LabPanel[]) => store().set(K.labs, l);
+
+/** Les anciens noms d'activités Oura ont-ils déjà été relus ? */
+export const getNamesDone = async () => Boolean(await store().get<boolean>(K.names));
+export const setNamesDone = () => store().set(K.names, true);
 
 export const getSport = async (): Promise<SportData> => ({ ...emptySport(), ...((await store().get<SportData>(K.sport)) ?? {}) });
 export const setSport = (s: SportData) => store().set(K.sport, s);

@@ -104,6 +104,11 @@ function genDemo(){
 /* ---------- données réelles (API de l'app) ---------- */
 let state={cur:TK,edits:{}};
 const bedOf=d=>(d&&d.sleep&&d.sleep.bed)||'23:30';
+/* Oura n'a pas de type « sauna » : elle enregistre « Other » et renomme ensuite (« Sauna », « Sauna et bain froid »). Un « Other » d'Oura sans nom est donc un sauna. */
+const wName=w=>/^other$/i.test(w.label)&&w.name?w.name:w.label;
+const isCold=w=>/froid|\bcold\b|ice bath|plunge/i.test(w.label+' '+(w.name||''));
+const isSauna=w=>/sauna|hammam/i.test(w.label+' '+(w.name||''))||(w.source==='oura'&&/^other$/i.test(w.label)&&!w.name);
+const isHeat=w=>isSauna(w)||isCold(w);
 const emptyDay=k=>({date:k,sleep:null,steps:0,sitMax:0,sessions:[],sauna:null,cold:null,coffees:[],alcohol:0,nut:{prot:null,fiber:null,ultra:false,late:false},food:null,checks:{},times:{},vo2:null,cva:null,real:false});
 /** Transforme l'état renvoyé par /api/state en journées pour le moteur. */
 function loadLive(S){LABS=Array.isArray(S.labs)?S.labs:[];
@@ -119,19 +124,22 @@ HRMAX=S.profile?.hrMax||Math.round(208-.7*(new Date().getFullYear()-BIRTH));
    if(r.sleepMin){d.sleep={dur:r.sleepMin/60,deep:r.deepMin??null,hrv:r.hrvMs??null,rhr:r.restingHr??null,temp:r.tempDev??0,bed:r.bedtime||'23:30',resp:r.respRate??null,hrv30:avg(hrvH),rhr30:avg(rhrH)};if(r.hrvMs!=null)hrvH.push(r.hrvMs);if(r.restingHr!=null)rhrH.push(r.restingHr)}
    d.steps=r.steps??0;d.sitMax=r.sitMaxMin??0;d.vo2=r.vo2max??null;d.cva=r.vascularAge??null;d.readiness=r.readiness??null;
    d.sessions=(r.workouts||[]).filter(w=>w.kind!=='other'&&w.minutes>=5).map(w=>({type:w.kind,min:w.minutes,time:w.time,label:w.label,src:w.source,avgHr:w.avgHr,maxHr:w.maxHr,zones:w.zones,kcal:w.kcal,te:w.te,teAn:w.teAn,load:w.load,intensity:w.intensity,hrSrc:w.hrSrc}));
-   {const sw=(r.workouts||[]).find(w=>/sauna/i.test(w.label)&&w.maxHr);d.saunaHr=sw?{avg:sw.avgHr,max:sw.maxHr,src:sw.hrSrc}:null}
-   // Objectifs : sport d'au moins 15 min (marche, sauna et tâches ménagères exclus).
-   d.sportN=(r.workouts||[]).filter(w=>w.minutes>=15&&!/walk|marche|sauna|house|clean|garden|meditat|breath|^other$/i.test(w.label)).length;
-   // Séances proposées dans Activités : tout sauf marche, sauna et tâches ménagères. nogoal : trop vague pour compter seule dans l'objectif.
-   d.acts=(r.workouts||[]).filter(w=>w.minutes>=5&&!/walk|marche|sauna|house|clean|garden|meditat|breath/i.test(w.label)).map(w=>({type:w.kind,min:w.minutes,time:w.time,label:w.label,src:w.source,avgHr:w.avgHr,maxHr:w.maxHr,zones:w.zones,kcal:w.kcal,hrSrc:w.hrSrc,...(/^other$/i.test(w.label)?{nogoal:true}:{})}));
+   {const sw=(r.workouts||[]).find(w=>isSauna(w)&&w.maxHr);d.saunaHr=sw?{avg:sw.avgHr,max:sw.maxHr,src:sw.hrSrc}:null}
+   // Sport : ni marche, ni sauna ou bain froid, ni tâches ménagères. Le sauna a son propre objectif et son propre effet sur le corps.
+   const sp=(r.workouts||[]).filter(w=>!isHeat(w)&&!/walk|marche|balade|house|clean|garden|m[eé]nage|jardin|meditat|breath/i.test(wName(w)));
+   d.sportN=sp.filter(w=>w.minutes>=15&&!/^other$/i.test(wName(w))).length;
+   // Séances proposées dans Activités. nogoal : trop vague pour compter seule dans l'objectif.
+   d.acts=sp.filter(w=>w.minutes>=5).map(w=>({type:w.kind,min:w.minutes,time:w.time,label:wName(w),src:w.source,avgHr:w.avgHr,maxHr:w.maxHr,zones:w.zones,kcal:w.kcal,hrSrc:w.hrSrc,...(/^other$/i.test(wName(w))?{nogoal:true}:{})}));
    // Toutes les activités avec zones (marche comprise, sauna exclu) : c'est ce que compte Oura dans ses minutes par zone.
-   d.zoneActs=(r.workouts||[]).filter(w=>w.zones&&w.zones.some(v=>v>0)&&!/sauna/i.test(w.label)).map(w=>({zones:w.zones,label:w.label,min:w.minutes}));
+   d.zoneActs=(r.workouts||[]).filter(w=>w.zones&&w.zones.some(v=>v>0)&&!isHeat(w)).map(w=>({zones:w.zones,label:w.label,min:w.minutes}));
    const tags=r.tags||[],tg=k=>tags.filter(t=>t.kind===k);
    if(tg('sauna').length)d.sauna={n:3,min:15,temp:80,time:tg('sauna')[0].time};
    // Sauna enregistré comme activité : durée réelle, sans température ni nombre de passages. Il prime sur le tag.
-   {const ws=(r.workouts||[]).filter(w=>/sauna/i.test(w.label)).sort((a,b)=>a.time<b.time?-1:1);
+   {const ws=(r.workouts||[]).filter(isSauna).sort((a,b)=>a.time<b.time?-1:1);
     if(ws.length)d.sauna={n:1,min:Math.round(ws.reduce((s,w)=>s+w.minutes,0)),time:ws[0].time,act:ws[0].source==='garmin'?'Garmin':'Oura'}}
    if(tg('cold').length)d.cold={min:2,temp:10,time:tg('cold')[0].time};
+   // « Sauna et bain froid » : le bain suit le sauna, durée et température estimées. « Bain froid » seul : durée réelle.
+   else{const cw=(r.workouts||[]).find(isCold);if(cw)d.cold=isSauna(cw)?{min:2,temp:10,time:hmc(mins(cw.time)+cw.minutes),est:1}:{min:Math.max(1,Math.round(cw.minutes)),temp:10,time:cw.time}}
    d.coffees=tg('coffee').map(t=>t.time).sort();d.alcohol=tg('alcohol').length}
   // Une saisie vide n'efface un tag Oura que si ce tag était visible quand elle l'a retiré (m.off).
   d.tagged=Object.fromEntries(TAGF.map(f=>[f,!noVal(d[f])]));
@@ -219,7 +227,7 @@ function actions(d){
    reco:T(`Bois environ 0,5 à 1 L d’eau dans l’heure (ordre de grandeur pour ${tot} min de sauna ; pèse-toi avant et après pour affiner). ${d.checks.elec?'Électrolytes pris :':'Électrolytes pas encore cochés.'} Ils apportent surtout du potassium ; un repas salé compense mieux le sodium perdu par la sueur.`,`Drink about 0.5 to 1 L of water within the hour (a rough figure for ${tot} min of sauna; weigh yourself before and after to refine it). ${d.checks.elec?'Electrolytes taken:':'Electrolytes not ticked yet.'} They mostly provide potassium; a salty meal replaces the sodium lost in sweat better.`)})}
  // bain froid
  if(d.cold){const co=d.cold,mu=d.sessions.find(x=>x.type==='muscu'),gap=mu?(mins(co.time)-mins(mu.time)-mu.min)/60:99;
-  A.push({id:'cold',l:T('Bain froid','Cold plunge'),sub:`${co.min} min · ${co.temp} °C`,q:T(`${co.min} min à ${co.temp} °C à ${hh(co.time)}`,`${co.min} min at ${co.temp} °C at ${co.time}`),
+  A.push({id:'cold',l:T('Bain froid','Cold plunge'),sub:co.est?T('après le sauna','after the sauna'):`${co.min} min · ${co.temp} °C`,q:co.est?T(`Après ton sauna, vers ${hh(co.time)} · durée et température estimées : ${co.min} min à ${co.temp} °C`,`After your sauna, around ${co.time} · estimated length and temperature: ${co.min} min at ${co.temp} °C`):T(`${co.min} min à ${co.temp} °C à ${hh(co.time)}`,`${co.min} min at ${co.temp} °C at ${co.time}`),
    im:[I('ner',1,'Attendu','B',T('Choc froid : forte libération de noradrénaline (jusqu’à 5 fois la valeur de repos lors d’immersions prolongées), d’où vigilance et humeur accrues pendant quelques heures.','Cold shock: a large noradrenaline release (up to 5 times resting levels in longer immersions), hence greater alertness and mood for a few hours.'),'coldNa'),I('imm',1,'Attendu','B',T('Inflammation et courbatures réduites après l’effort.','Less inflammation and soreness after exercise.')),
     I('mus',gap<6?-1:0,'Attendu','B',gap<6?T(`Moins de 6 h après ta muscu (${fr(gap,1)} h) : le froid atténue la signalisation anabolique (p70S6K) et les gains d’hypertrophie à long terme.`,`Less than 6 hours after your strength session (${fr(gap,1)} h): cold blunts anabolic signalling (p70S6K) and long-term hypertrophy gains.`):(mu?T(`${fr(gap,1)} h après ta muscu : aucun frein attendu sur la prise de muscle.`,`${fr(gap,1)} h after your strength session: no expected brake on muscle gain.`):T('Pas de séance de force aujourd’hui : aucun frein attendu sur la prise de muscle.','No strength session today: no expected brake on muscle gain.')),'cold')],
    reco:T('Entre progressivement, jamais seule dans l’eau très froide, et sors en cas de frissons incontrôlables ou d’engourdissement. Les jours de muscu, garde au moins 6 h d’écart.','Get in gradually, never alone in very cold water, and get out if you shiver uncontrollably or go numb. On strength days, keep at least 6 hours apart.')})}
