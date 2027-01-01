@@ -33,6 +33,23 @@ export function cleanPanel(p: any, today: string): { ok: true; value: LabPanel }
 export const upsertPanel = (all: LabPanel[], p: LabPanel) =>
   [...all.filter((x) => x.date !== p.date), p].sort((a, b) => a.date.localeCompare(b.date)).slice(-20);
 
+/** Habitudes suivies après un bilan : prise de sang de départ, début du suivi, et jours cochés à la main. */
+export interface LabPlan { panel: string; start: string; habits: string[]; ticks: Record<string, string[]> }
+
+export function cleanPlan(p: any): { ok: true; value: LabPlan } | { ok: false; error: string } {
+  const bad = { ok: false as const, error: 'Plan invalide.' };
+  if (!p || typeof p !== 'object' || !DAY.test(String(p.panel)) || !DAY.test(String(p.start))) return bad;
+  if (!Array.isArray(p.habits) || !p.habits.length || p.habits.length > 20 || !p.habits.every((h: unknown) => typeof h === 'string' && ID.test(h))) return bad;
+  const t = p.ticks ?? {};
+  if (typeof t !== 'object' || Array.isArray(t) || Object.keys(t).length > 20) return bad;
+  const ticks: Record<string, string[]> = {};
+  for (const [id, days] of Object.entries(t)) {
+    if (!ID.test(id) || !Array.isArray(days) || days.length > 120 || !days.every((d) => typeof d === 'string' && DAY.test(d))) return bad;
+    ticks[id] = [...new Set(days as string[])].sort();
+  }
+  return { ok: true, value: { panel: p.panel, start: p.start, habits: [...new Set(p.habits as string[])], ticks } };
+}
+
 /** Dans les bornes, en dessous ou au-dessus (bornes incluses). */
 export const flag = (x: LabResult): 'ok' | 'low' | 'high' =>
   x.lo != null && x.v < x.lo ? 'low' : x.hi != null && x.v > x.hi ? 'high' : 'ok';

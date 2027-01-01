@@ -111,7 +111,7 @@ const isSauna=w=>/sauna|hammam/i.test(w.label+' '+(w.name||''))||(w.source==='ou
 const isHeat=w=>isSauna(w)||isCold(w);
 const emptyDay=k=>({date:k,sleep:null,steps:0,sitMax:0,sessions:[],sauna:null,cold:null,coffees:[],alcohol:0,nut:{prot:null,fiber:null,ultra:false,late:false},food:null,checks:{},times:{},vo2:null,cva:null,real:false});
 /** Transforme l'état renvoyé par /api/state en journées pour le moteur. */
-function loadLive(S){LABS=Array.isArray(S.labs)?S.labs:[];
+function loadLive(S){LABS=Array.isArray(S.labs)?S.labs:[];if(typeof HPLAN!=='undefined')HPLAN=S.labPlan||null;
  for(const k in DAYS)delete DAYS[k];
  WEIGHT=S.profile?.weightKg||54;PT=[1.2*WEIGHT,1.6*WEIGHT];BIRTH=S.profile?.birthYear||1995;if(S.profile?.food)FT={...FT,...S.profile.food};
 HRMAX=S.profile?.hrMax||Math.round(208-.7*(new Date().getFullYear()-BIRTH));

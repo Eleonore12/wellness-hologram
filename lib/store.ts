@@ -1,6 +1,6 @@
 import { Redis } from '@upstash/redis';
 import type { DailyRecord, ManualDay, OuraTokens } from './types';
-import type { LabPanel } from './labs';
+import type { LabPanel, LabPlan } from './labs';
 import { emptySport, type SportData } from './sport';
 
 /**
@@ -48,6 +48,7 @@ const K = {
   hrMax: 'holo:hrMax',
   heart: 'holo:heart',
   labs: 'holo:labs',
+  labPlan: 'holo:labPlan',
   sport: 'holo:sport',
   names: 'holo:ouraNames',
 };
@@ -85,6 +86,8 @@ export const setHeart = (h: HeartHistory) => store().set(K.heart, h);
 
 export const getLabs = async () => (await store().get<LabPanel[]>(K.labs)) ?? [];
 export const setLabs = (l: LabPanel[]) => store().set(K.labs, l);
+export const getLabPlan = () => store().get<LabPlan | null>(K.labPlan);
+export const setLabPlan = (p: LabPlan | null) => store().set(K.labPlan, p);
 
 /** Les anciens noms d'activités Oura ont-ils déjà été relus ? */
 export const getNamesDone = async () => Boolean(await store().get<boolean>(K.names));

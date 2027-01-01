@@ -55,16 +55,17 @@ function renderBilBox(){const el=$('bilBox');if(!el)return;const p=bilLast();
 let bilHome=null;
 function openBil(focus){const p=bilLast();if(!p)return;const dlg=$('bilDlg'),cvs=$('gl');
  if(!BIL.on){bilHome={parent:cvs.parentNode,next:cvs.nextSibling};$('bilHolo').prepend(cvs);BIL.on=true;dlg.showModal()}
- BIL.focus=focus||null;bilTour=false;bilTab='r';bilRender();if(holoResize)holoResize()}
-function closeBil(){if(!BIL.on)return;const cvs=$('gl');BIL.on=false;BIL.focus=null;
+ BIL.focus=focus||null;BIL.plan=false;bilTour=false;bilTab='r';bilRender();if(holoResize)holoResize()}
+function closeBil(){if(!BIL.on)return;const cvs=$('gl');BIL.on=false;BIL.focus=null;BIL.plan=false;
  if(bilHome)bilHome.parent.insertBefore(cvs,bilHome.next);if($('bilDlg').open)$('bilDlg').close();
  if(holoResize)holoResize();if(typeof colorOrgans==='function')colorOrgans()}
-function bilGo(id,tour){BIL.focus=id;bilTab='r';if(tour!==undefined)bilTour=tour;bilRender()}
+function bilGo(id,tour){BIL.plan=false;BIL.focus=id;bilTab='r';if(tour!==undefined)bilTour=tour;bilRender()}
 function bilPick(sys){if(!sys)return;const gs=bilGroups(bilLast());if(gs.some(g=>g.id===sys))bilGo(sys,false)}
 /** Couleur des organes en vue Bilan : ambre si un résultat du système est hors bornes, clair sinon, gris sans donnée. */
 function bilColors(mats){const p=bilLast();if(!p)return;const st={};bilGroups(p).forEach(g=>st[g.id]=g.out.length?'mix':'pos');
  for(const id in mats){const m=mats[id];m.uniforms.uC.value.set(COL[st[id]||'neu']);m.uniforms.uI.value=BIL.focus?(id===BIL.focus?1.3:.28):st[id]?.8:.35}}
 function bilRender(){const p=bilLast();if(!p){closeBil();return}
+ document.querySelector('.bil').classList.toggle('plan',!!BIL.plan);if(BIL.plan){renderPlanView();return}
  const gs=bilGroups(p),n=gs.reduce((a,g)=>a+g.rows.length,0),o=gs.reduce((a,g)=>a+g.out.length,0),i=gs.findIndex(g=>g.id===BIL.focus),g=gs[i];
  const back=(lab,attr)=>`<button class="bl-back" ${attr}><svg class="i" aria-hidden="true"><use href="#i-l"/></svg>${lab}</button>`;
  $('bilHolo').classList.toggle('org',!!g);$('bilOv').innerHTML='';
@@ -75,7 +76,7 @@ function bilRender(){const p=bilLast();if(!p){closeBil();return}
   $('bilLabs').innerHTML=gs.map(x=>`<button class="bl-lab ${x.side} ${x.out.length?'mix':'pos'}" data-bgo="${x.id}"><b>${esc(x.n)}</b><span>${x.out.length?`${x.out.length} ${T('hors bornes','out of range')}`:T('Dans les bornes','Within range')}</span></button>`).join('');
   $('bilSheet').innerHTML=(o?`<h3>${T('À regarder en premier','Look at these first')}</h3><div class="bl-chips" style="margin:0">${bilOutChips(gs,3)}</div><p class="sm">${T('Un chiffre hors bornes n’est pas toujours un signal d’alerte. Touche un organe pour voir ce qu’il veut dire.','An out-of-range number is not always a warning. Tap an organ to see what it means.')}</p>`
     :`<h3>${T('Tout est dans les bornes du labo','Everything is within the lab range')}</h3><p class="sm">${T('Touche un organe pour voir le détail de ses résultats.','Tap an organ to see its results in detail.')}</p>`)+
-   `<div class="bl-nav" style="grid-template-columns:1fr 1.6fr"><button class="btn ghost" data-bform>${T('Corriger','Edit')}</button><button class="btn" data-btour>${T('Lancer la visite guidée','Start the guided tour')}</button></div>`}
+   (o?`<button class="btn bl-wide" data-hopen>${T('Voir mon plan d’habitudes','See my habit plan')}</button>`:'')+`<div class="bl-nav" style="grid-template-columns:1fr 1.6fr"><button class="btn ghost" data-bform>${T('Corriger','Edit')}</button><button class="btn ${o?'ghost':''}" data-btour>${T('Lancer la visite guidée','Start the guided tour')}</button></div>`}
  else{const prev=gs[i-1],next=gs[i+1];
   $('bilTop').innerHTML=`<div class="bl-bar">${back(T('Carte du corps','Body map'),'data-bhome')}<small>${bilTour?T('VISITE','TOUR'):T('ORGANE','ORGAN')} ${i+1} / ${gs.length}</small></div><div class="bl-steps">${gs.map((_,j)=>`<i class="${j<=i?'on':''}"></i>`).join('')}</div>`;
   $('bilLabs').innerHTML='';
@@ -84,12 +85,10 @@ function bilRender(){const p=bilLast();if(!p){closeBil();return}
     bar=`<div class="bl-rng" ${c}><i style="left:${r.lo!=null?X(r.lo):0}%;right:${r.hi!=null?100-X(r.hi):0}%"></i><u style="left:${X(r.v)}%"></u></div>`}
    return `<div class="bl-row" ${c}><div><b>${esc(T(m.n[0],m.n[1]))}</b><small>${T('Labo','Lab')} ${bLab(r)}</small></div>${bar}<output>${bNum(r.v)} <span>${m.u}</span></output></div>`}).join('');
   const sens=g.rows.map(r=>{const m=BM[r.k];return `<p><b style="color:var(--ink);font-weight:600">${esc(T(m.n[0],m.n[1]))}.</b> ${T(m.m[0],m.m[1])}${r.f==='ok'?'':` <span style="color:var(--mix)">${r.f==='low'?T('Ta valeur est sous la borne du labo.','Your value is below the lab range.'):T('Ta valeur est au-dessus de la borne du labo.','Your value is above the lab range.')}</span>`}</p>`}).join('');
-  const hab=(g.out.length?`<p>${T('Un résultat hors bornes se discute avec ton médecin, compte rendu en main : c’est lui qui décide s’il faut agir.','An out-of-range result is something to discuss with your doctor, report in hand: they decide whether to act.')}</p>`:`<p>${T('Rien à corriger ici : tes résultats sont dans les bornes du labo.','Nothing to correct here: your results are within the lab range.')}</p>`)+
-   `<p class="sm">${T('Les conseils d’habitudes et de compléments par analyse, avec leur niveau de preuve, arrivent dans une prochaine version.','Habit and supplement advice per test, with evidence grades, comes in a later version.')}</p>`;
   const tab=(k,l)=>`<button role="tab" aria-selected="${bilTab===k}" data-btab="${k}">${l}</button>`;
   $('bilSheet').innerHTML=`<div class="bl-name ${g.out.length?'mix':'pos'}"><b id="bilH">${esc(g.n)}</b><span>${g.out.length?`${g.out.length} ${T('hors bornes','out of range')} · `:''}${g.rows.length-g.out.length} ${T('dans les bornes','within range')}</span></div>`+
    `<div class="bl-tabs" role="tablist">${tab('r',T('Résultats','Results'))}${tab('m',T('Sens','Meaning'))}${tab('h',T('Habitudes','Habits'))}</div>`+
-   `<div>${bilTab==='r'?rows:bilTab==='m'?`<div style="display:grid;gap:12px">${sens}</div>`:`<div style="display:grid;gap:12px">${hab}</div>`}</div>`+
+   `<div>${bilTab==='r'?rows:bilTab==='m'?`<div style="display:grid;gap:12px">${sens}</div>`:`<div style="display:grid;gap:12px">${habTab(g)}</div>`}</div>`+
    `<div class="bl-nav"><button class="btn ghost" ${prev?`data-bgo="${prev.id}"`:'data-bhome'}>${prev?T('Retour','Back'):T('Carte','Map')}</button><button class="btn" ${next?`data-bgo="${next.id}"`:'data-bhome'}>${next?T('Suivant : ','Next: ')+esc(next.n):T('Terminer','Finish')}</button></div>`}
  if(typeof colorOrgans==='function')colorOrgans()}
 /** Appelé à chaque image en vue Bilan : place les étiquettes de la carte du corps et leurs filets. */
@@ -122,7 +121,7 @@ async function saveBilForm(){const f=readBilForm(),err=$('bilFErr');if(f.error){
  if(MODE==='live'){try{const res=await fetch('/api/labs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({panel:f.panel})}),j=await res.json();if(!res.ok){err.textContent=j.error||T('L’enregistrement a échoué.','Saving failed.');return}LABS=j.labs}
   catch(e){err.textContent=T('Pas de connexion : le bilan n’est pas enregistré.','No connection: the panel is not saved.');return}}
  else LABS=[...LABS.filter(x=>x.date!==f.panel.date),f.panel].sort((a,b)=>a.date.localeCompare(b.date));
- $('bilForm').close();renderBilBox();if(BIL.on)bilRender()}
+ $('bilForm').close();renderBilBox();renderHabBox();if(BIL.on)bilRender()}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-bopen],[data-bform],[data-bgo],[data-bclose],[data-bhome],[data-btour],[data-btab],[data-bfclose],[data-bfsave]');if(!t)return;const d=t.dataset;
  if('bopen'in d)openBil();else if('bform'in d)openBilForm();else if('bclose'in d)closeBil();else if('bhome'in d)bilGo(null,false);
  else if('btour'in d){const g=bilGroups(bilLast())[0];if(g)bilGo(g.id,true)}

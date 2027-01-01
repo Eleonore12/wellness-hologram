@@ -76,7 +76,7 @@ function drawVo2(){const sv=$('vo2c'),w=sv.clientWidth,h=200,pl=34,pr=8,pt=10,pb
  sv.setAttribute('viewBox',`0 0 ${w} ${h}`);sv.innerHTML=s}
 let vro=null;
 function renderProg(){
- renderBilBox();renderGoalHist();
+ renderBilBox();renderHabBox();renderGoalHist();
  VO=vo2Series()||[];const vv=VO.filter(x=>x!=null);
  $('vo2').innerHTML=vv.length?`<b>${fr(vv[vv.length-1],1)}</b><span>ml/kg/min</span>${vv.length>1?`<em>${vv[vv.length-1]-vv[0]>=0?'+':'−'}${fr(Math.abs(vv[vv.length-1]-vv[0]),1)} ${T('sur la période','over the period')}</em>`:''}`:`<span>${T('Pas encore de VO2 max reçue d’Oura. Si l’app Oura en affiche une, vérifie le journal de synchro : il faut l’autorisation Heart Health.','No VO2 max received from Oura yet. If the Oura app shows one, check the sync log: the Heart Health permission is needed.')}</span>`;
  {const age=TODAY.getFullYear()-BIRTH,c=MODE==='live'?Object.values(DAYS).map(d=>d.cva).filter(x=>x!=null).pop():29;

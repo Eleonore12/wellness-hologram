@@ -449,6 +449,18 @@ a.ref:hover{text-decoration-color:var(--cy)}
  #bilTop{grid-column:1/-1;padding:22px 28px 10px}#bilHolo,#bilHolo.org{flex:none;min-height:0}
  #bilSheet,#bilHolo.org+#bilSheet{flex:none;max-height:none;min-height:0;align-self:start;max-height:calc(100% - 24px);margin:0 24px 24px 0;border-radius:24px;padding:24px;box-shadow:inset 0 0 0 1px rgba(220,242,255,.14)}
  .bl-lab{width:150px}}
+/* plan d'habitudes : pleine hauteur, sans hologramme */
+#bilPlan{display:none}.bil.plan #bilHolo,.bil.plan #bilSheet{display:none}.bil.plan{display:block;max-width:560px;overflow:auto}.bil.plan #bilPlan{display:flex;flex-direction:column;gap:14px;padding:8px 16px calc(28px + env(safe-area-inset-bottom))}
+.hb-c{display:flex;flex-direction:column;gap:14px;padding:20px;border-radius:24px;background:#121d29;box-shadow:inset 0 0 0 1px rgba(220,242,255,.14)}#bilSheet .hb-c{background:rgba(4,11,20,.4);padding:16px;border-radius:18px}
+:root #bilDlg .hb-c h3{margin:0;display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:15px;font-weight:600;letter-spacing:0;color:var(--mute)}.hb-c h3 small{font-size:13px;font-weight:400}
+.hb-c p{margin:0;font-size:15px;line-height:1.45;color:#c9dbe7}.hb-c p.sm,#bilPlan>p.sm,#habBox p.sm{margin:0;font-size:13px;line-height:1.45;color:var(--mute)}
+.hb-i{display:flex;flex-direction:column;gap:10px}.hb-i+.hb-i,.hb-r~.hb-i,#habBox .hb-i{padding-top:16px;border-top:1px solid var(--hair)}.hb-i h4{margin:0;font-size:17px;font-weight:600;line-height:1.3;display:flex;justify-content:space-between;gap:12px;align-items:baseline}.hb-i h4 small{flex:none;max-width:45%;font-size:13px;font-weight:400;color:var(--mix);text-align:right}
+.hb-f{font-size:14px;color:var(--mix)}.hb-b{display:grid;gap:8px}.hb-b div{display:flex;justify-content:space-between;gap:12px;font-size:14px}.hb-b span{color:var(--mute)}.hb-b b{font-weight:600;text-align:right}.hb-b b small{font-size:13px;font-weight:400;color:var(--mute)}.hb-b i{height:8px;border-radius:4px;background:rgba(220,242,255,.1);overflow:hidden}.hb-b u{display:block;height:8px;border-radius:4px;background:#dff6ff}
+.hb-s{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute)}.hb-s .ev{margin-right:4px}.hb-c p.hb-w{padding:14px;border-radius:14px;background:#2a2414;color:#ffe3ad;font-size:14px}
+.hb-r{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.hb-r b{display:block;font-size:17px;font-weight:600}.hb-r small{font-size:13px;color:var(--mute)}.hb-r output{font-size:22px;font-weight:300;color:var(--mix);white-space:nowrap}
+.hb-d{display:grid;gap:6px;padding:14px;border-radius:14px;background:rgba(4,11,20,.5);font-size:14px;line-height:1.45;color:#c9dbe7}.hb-c .btn,#bilPlan .btn,#bilSheet [data-hopen]{min-height:48px;border:0;font-family:inherit;cursor:pointer}#habBox .btn{border:0;font-family:inherit;cursor:pointer}
+#habBox{display:flex;flex-direction:column;gap:16px}#habBox[hidden]{display:none}#habBox h3,#habBox .hb-t{margin:0}#habBox .hb-t{font-size:22px;line-height:1.25;font-weight:300;color:var(--ink)}#habBox em{font-style:normal;color:var(--cy)}
+.hb-ba{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:16px;font-size:15px}.hb-ba b{font-weight:500;color:var(--mix)}.hb-ba span:last-child{color:var(--mute)}.hb-ba span.ok{color:var(--ink)}
 #bilForm{width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px);border:1px solid rgba(215,240,255,.16);border-radius:24px;padding:20px;color:var(--ink);background:linear-gradient(180deg,rgba(24,44,64,.96),rgba(10,22,36,.97))}
 #bilForm::backdrop{background:rgba(2,8,16,.6)}#bilForm h2{margin:0 0 10px;font:400 24px Saira,sans-serif}#bilForm h3{margin:16px 0 4px;font-size:13px;font-weight:600;color:var(--cy)}
 #bilFBody{max-height:58dvh;overflow:auto;padding-right:4px}
@@ -562,6 +574,7 @@ a.ref:hover{text-decoration-color:var(--cy)}
    <div class="box"><h3 data-en="Strengthened zones · 30 days">Zones renforcées · 30 jours</h3><div class="gs" id="zones"></div></div>
   </div>
   <div class="box" style="margin-top:16px"><h3 data-en="Your personal correlations">Tes corrélations personnelles</h3><p class="note" style="margin:-6px 0 14px" data-en="Computed on what varies from day to day. Melatonin and magnesium, taken every evening, cannot be measured in you.">Calculées sur ce qui varie d’un jour à l’autre. La mélatonine et le magnésium, pris tous les soirs, ne peuvent pas être mesurés chez toi.</p><div class="cor" id="cor"></div></div>
+  <div class="box bl-box" id="habBox" style="margin-top:16px" hidden></div>
   <div class="box bl-box" id="bilBox" style="margin-top:16px"></div>
  </div>
 </section>
@@ -592,7 +605,7 @@ a.ref:hover{text-decoration-color:var(--cy)}
   <div class="conn" id="conn"></div>
  </div>
 </section>
-<dialog id="bilDlg" aria-labelledby="bilH"><div class="bil"><div id="bilTop"></div><div id="bilHolo"><svg id="bilOv" aria-hidden="true"></svg><div id="bilLabs"></div></div><div id="bilSheet"></div></div></dialog>
+<dialog id="bilDlg" aria-labelledby="bilH"><div class="bil"><div id="bilTop"></div><div id="bilHolo"><svg id="bilOv" aria-hidden="true"></svg><div id="bilLabs"></div></div><div id="bilSheet"></div><div id="bilPlan"></div></div></dialog>
 <dialog id="bilForm" aria-labelledby="bilFT"><form method="dialog" onsubmit="return false"><h2 id="bilFT" data-en="Enter a blood panel">Saisir un bilan</h2><div id="bilFBody"></div><p class="bl-err" id="bilFErr" role="alert"></p><div class="fvact"><button type="button" class="btn ghost" data-bfclose data-en="Cancel">Annuler</button><button type="button" class="btn" data-bfsave data-en="Save">Enregistrer</button></div></form></dialog>
 <dialog id="fvDlg" aria-labelledby="fvTitle"><form method="dialog" onsubmit="return false"><h2 id="fvTitle" data-en="Today’s plate">Assiette du jour</h2><div id="fvBody"></div><div class="fvact"><button type="button" class="btn ghost" data-fvclose data-en="Cancel">Annuler</button><button type="button" class="btn" data-fvsave data-en="Save">Enregistrer</button></div></form></dialog>
 <div id="toast" role="status" hidden></div>
@@ -604,6 +617,7 @@ a.ref:hover{text-decoration-color:var(--cy)}
 <script src="/app/core.js"></script>
 <script src="/app/bilan.js"></script>
 <script src="/app/goals.js"></script>
+<script src="/app/habits.js"></script>
 <script src="/app/sport.js"></script>
 <script src="/app/ui.js"></script>
 <script src="/app/sport-ui.js"></script>

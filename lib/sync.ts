@@ -111,6 +111,7 @@ export async function loadState() {
     },
     heart: await store.getHeart(),
     labs: await store.getLabs(),
+    labPlan: (await store.getLabPlan()) ?? null,
     sport: await store.getSport(),
   };
 }

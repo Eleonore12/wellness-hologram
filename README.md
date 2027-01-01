@@ -54,13 +54,16 @@ The app has two views, one tap apart: **Home**, what the day did to your body, a
 
 ### Blood panel
 
-![The blood panel, in three screens: the body map with one label per system, amber where a result is out of range; the heart and vessels results, each value on its lab range; what each of those tests means](docs/home-blood-panel.webp)
+![The blood panel, in three screens: the body map with one label per system, amber where a result is out of range; the heart and vessels results, each value on its lab range; the habit plan, with the result each habit targets, the last 7 days, the level of evidence and the study](docs/home-blood-panel.webp)
 
 <sub>Example values</sub>
 
 - **Once or twice a year: a snapshot.** A blood test is a photo of one moment, so it lives apart from the daily view, at the end of the Progress page. You type each value with the range printed on the lab report.
 - **The body map.** One label per system (thyroid, heart and vessels, liver and metabolism, kidneys, blood and iron, bones and muscles), amber where a result is outside the lab's range, and the results to look at first.
-- **The guided tour.** It goes organ by organ, with three tabs: Results (each value on its lab range), Meaning (what each test measures, in plain words) and Habits (for now, a reminder to take anything out of range to your doctor).
+- **The guided tour.** It goes organ by organ, with three tabs: Results (each value on its lab range), Meaning (what each test measures, in plain words) and Habits (what can help bring that organ's results back in range).
+- **One plan for every out-of-range result.** Each habit appears once, with the results it targets, where you stand over the last 7 days, the level of evidence and the study. Example: 120 minutes of cardio a week for a low HDL, soluble fibre for a high LDL, a walk after meals for high blood sugar.
+- **The follow-up.** Track the plan and a card appears in Progress. Your devices, meals and checklist fill in most habits, and the rest are ticked by hand. When the next panel is entered, it shows each result before and after.
+- **When a habit is not the answer.** For thyroid, kidneys, blood cells or calcium, or any value far from its range, the app says so and prepares a short summary to show a doctor. It also says when a gap needs no action.
 
 ## Activities: what you trained
 
@@ -94,7 +97,7 @@ Double crunch on the cable
 ## Principles
 
 - **Your devices are the source of truth.** Oura leads for everything it measures. Garmin only adds the workouts Oura missed. Anything you log by hand overrides a tag from the same day.
-- **A blood result out of range is a question for a doctor.** The panel explains what each test measures; it does not prescribe.
+- **A blood result out of range is a question for a doctor.** The panel explains what each test measures and suggests studied habits; it does not diagnose or prescribe, and it hands over to a doctor when a habit is not the answer.
 - **Targeted is not measured.** Red muscles show what an exercise is meant to work. For a run or a Hyrox with no detail, they show a typical split. The app says so.
 - **Evidence, graded.** Every claim carries a level (A, B or C) and a reference, plus a link to the matching meta-analyses on PubMed.
 - **Deterministic, private.** The impact engine is plain code, and so is the reading of your workout notes. No health data is sent to an AI model. It is a single-user app behind your own access code.
@@ -162,7 +165,7 @@ npm run typecheck
 ## How it's built
 
 - **Next.js 16** (App Router) on Vercel, **Upstash Redis** for storage, a Vercel cron for the morning sync, and a password session cookie.
-- `app/api/`: sign-in, Oura OAuth, manual sync (`/api/sync`), morning sync (`/api/cron`), Garmin test (`/api/garmin/test`), state (`/api/state`), logging (`/api/log`), workouts (`/api/sport`), blood panels (`/api/labs`), deployed version (`/api/version`, so the app reloads itself after an update).
+- `app/api/`: sign-in, Oura OAuth, manual sync (`/api/sync`), morning sync (`/api/cron`), Garmin test (`/api/garmin/test`), state (`/api/state`), logging (`/api/log`), workouts (`/api/sport`), blood panels and the tracked habit plan (`/api/labs`), deployed version (`/api/version`, so the app reloads itself after an update).
 - `lib/sources/`: Oura and Garmin clients, activity classification, source merging.
 - `lib/manual.ts`: validation of logged entries. `lib/sport.ts` and `lib/labs.ts`: validation and storage rules for workouts and blood panels.
 - `public/app/`: the interface, plain JavaScript with Three.js for the holograms. With no server reachable, it runs on 60 simulated days.
@@ -171,14 +174,14 @@ npm run typecheck
   - `body.js`: the body's shape (signed distance fields turned into meshes), shared by both holograms.
   - `sport.js`: reads workout notes, maps exercises to muscles, merges with detected workouts, works out progression and the next session. `sport-ui.js`: the Activities view and the muscle hologram.
   - `goals.js`: weekly and daily goals, the Sunday review.
-  - `bilan.js`: the blood panel (test catalogue, body map, guided tour, entry form).
+  - `bilan.js`: the blood panel (test catalogue, body map, guided tour, entry form). `habits.js`: the habit plan (one rule per test, sources, follow-up, doctor summary).
   - `foodvisor.js`: reads the Foodvisor screenshot.
 
 ## What's next
 
 - Open it up: accounts, onboarding, per-user supplement stacks and training plans, so anyone can connect their own Oura or Garmin.
 - A training week you can edit in the app; today it is written in the code.
-- Blood panel: read the laboratory's PDF, add habit and supplement advice per test with evidence grades, and compare panels over time.
+- Blood panel: read the laboratory's PDF.
 - Import Foodvisor exports instead of screenshots.
 - Oura webhooks, so data arrives without waiting for the morning.
 - On-demand literature search when a pattern shows up in the data.
