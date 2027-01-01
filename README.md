@@ -32,7 +32,7 @@ The app has two views, one tap apart: **Home**, what the day did to your body, a
 
 ![Home today, in three screens: the morning verdict with the readiness score; the body hologram with a sauna selected in the day's timeline and, under them, the detail panel opened on the label tapped, with what the sauna does to the heart and vessels, the level of evidence and the study; the plan for the next day](docs/home-today.webp)
 
-<sub>All screens on demo data. The middle one is condensed: in the app, the grid of body systems sits between the day's timeline and the detail panel.</sub>
+<sub>All screens on demo data</sub>
 
 - **Morning: one sentence.** The app opens on a verdict, not a chart: *"Recovery comes first. Readiness is 73."* Below it, the cards that explain it: readiness, weekly goals, 7-day training load, minutes per heart-rate zone, sleep against a 7 h 30 target, and VO2 max.
 - **During the day: the body.** Each action lights up the systems it touches. A 45-minute sauna lights up the heart and vessels; a late espresso reaches the brain and, through your sleep, everything else. Every label says whether the effect is favourable or not, and whether it was measured by your devices or is expected from the literature. Tap a label and the detail panel opens on that system, highlighted: what the action does there, how strong the evidence is and, when there is one, the study behind it.
