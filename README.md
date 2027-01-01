@@ -28,6 +28,8 @@ The app has two views, one tap apart: **Home**, what the day did to your body, a
 
 ## Home: a day with it
 
+### Today
+
 ![Home today, in three screens: the morning verdict with the readiness score; the body hologram with a sauna selected and its effect on each system; the plan for the next day](docs/home-today.webp)
 
 <sub>All screens on demo data</sub>
@@ -36,16 +38,29 @@ The app has two views, one tap apart: **Home**, what the day did to your body, a
 - **During the day: the body.** Each action lights up the systems it touches. A 45-minute sauna lights up the heart and vessels; a late espresso reaches the brain and, through your sleep, everything else. Every label says whether the effect is favourable or not, and whether it was measured by your devices or is expected from the literature. Tap a label and the detail panel opens on that system, highlighted.
 - **Evening: the plan.** "Plan for tomorrow" weighs your HRV against your 30-day baseline, your sleep debt, your resting heart rate, your temperature and your acute-to-chronic training load, computed from real heart-rate zones (Edwards TRIMP) when your devices record them, plus your weekly minutes in zones 2–3 and 4–5. Then it tells you whether to build, maintain or recover, with timed recommendations: last caffeine before 15:12, daylight within an hour of waking, Zone 2 instead of intervals.
 
+### What you log
+
 ![What you log, in three screens: today's goals and the plate read from a Foodvisor screenshot; supplements, coffee times, sauna and cold plunge; the nutrient totals against their limits, then the day's log](docs/home-logging.webp)
 
 - **Every day: the plate.** One screenshot of Foodvisor's daily summary, read on the phone, turns calories, protein, carbs, fat and fibre into impacts on muscles, gut, heart and metabolism, and into tonight's "still to go" (28 g of protein, 10 g of fibre) and next week's fibre and fuelling advice.
 - **Every day: the checklist.** Supplements and coffee are logged in two taps, each with the time you actually took them. A running total checks each nutrient against its safe limit: vitamin D, caffeine, magnesium, B6 and protein per kilo.
 
-![Over time, in three screens: the Sunday review of the weekly goals; the zones that strengthened and the personal correlations; the blood panel's body map](docs/home-over-time.webp)
+### Over weeks
+
+![Over weeks, in three screens: the Sunday review of the weekly goals; VO2 max, cardiovascular age and the goals week by week; the zones that strengthened and the personal correlations](docs/home-over-time.webp)
 
 - **Every week: the goals.** Three workouts of at least 15 minutes (walks don't count) and two saunas fill in by themselves. Ten minutes of morning light therapy and a ten-minute walk after lunch are ticked by hand, and count as met from five days out of seven. From Thursday the card says what is left to fit in. On Sunday at 21:35, a review shows what was met, what was missed, and what it means for the body.
 - **Over weeks: progress.** Body systems strengthen as habits hold, and personal correlations appear once there is enough data, for example *"HRV −11 % after coffee past 2 pm, across 21 nights"*. After four weeks, days when a goal was met are compared with days when it was missed, on sleep and HRV: a link, not a proof.
-- **Once or twice a year: the blood panel.** A blood test is a snapshot, so it lives apart from the daily view, at the end of the Progress page. It opens on a body map with one label per system (thyroid, heart and vessels, liver and metabolism, kidneys, blood and iron, bones and muscles), amber where a result is outside the lab's range. A guided tour then goes organ by organ, with three tabs: Results (each value on its lab range), Meaning, and Habits.
+
+### Blood panel
+
+![The blood panel, in three screens: the body map with one label per system, amber where a result is out of range; the heart and vessels results, each value on its lab range; what each of those tests means](docs/home-blood-panel.webp)
+
+<sub>Example values</sub>
+
+- **Once or twice a year: a snapshot.** A blood test is a photo of one moment, so it lives apart from the daily view, at the end of the Progress page. You type each value with the range printed on the lab report.
+- **The body map.** One label per system (thyroid, heart and vessels, liver and metabolism, kidneys, blood and iron, bones and muscles), amber where a result is outside the lab's range, and the results to look at first.
+- **The guided tour.** It goes organ by organ, with three tabs: Results (each value on its lab range), Meaning (what each test measures, in plain words) and Habits (for now, a reminder to take anything out of range to your doctor).
 
 ## Activities: what you trained
 
