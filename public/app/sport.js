@@ -182,8 +182,8 @@ const TPLX={glutes:[['Hip thrust',['Hip thrust','Hip thrust'],'4 × 8'],['RDL',[
  abs:[['Crunch poulie',['Crunch à la poulie','Cable crunch'],'3 × 12'],['Gainage',['Gainage','Plank'],'3 × 45 s']]};
 /** Jours écoulés entre la dernière séance qui a visé la zone et le jour donné ; null si jamais notée. */
 function zoneGap(z,day){const ks=SPZ[z][4];let b=null;SPORT.sessions.forEach(s=>{if(s.day>day||['run','cardio','mobility'].includes(s.type))return;const{lv}=musOf(s);if(ks.some(k=>lv[k]===2)&&(!b||s.day>b))b=s.day});return b?Math.round((fromKey(day)-fromKey(b))/864e5):null}
-/** Ses propres exercices pour une zone, les plus récents d'abord, avec l'objectif suivant ; complétés par des classiques. `not` : déjà proposés pour une autre zone. */
-function zoneExercises(z,max,not=[]){const seen=new Set(not.map(x=>exKey(x.n))),out=[];[...SPORT.sessions].sort((a,b)=>sesAt(a)<sesAt(b)?1:-1).forEach(s=>readS(s).ex.forEach(e=>{const k=exKey(e.n),t=exTop(e),m=exMus(e);if(seen.has(k)||!t||!m||!SPZ[z][4].some(x=>m[x]===2))return;seen.add(k);if(out.length<max)out.push({n:e.n,own:1,t:nextTarget(t),per:t.per})}));
+/** Ses propres exercices de force pour une zone (pas les ateliers Hyrox ou HIIT), les plus récents d'abord, avec l'objectif suivant ; complétés par des classiques. `not` : déjà proposés pour une autre zone. */
+function zoneExercises(z,max,not=[]){const seen=new Set(not.map(x=>exKey(x.n))),out=[];[...SPORT.sessions].filter(s=>s.type==='strength'||!SPT[s.type]).sort((a,b)=>sesAt(a)<sesAt(b)?1:-1).forEach(s=>readS(s).ex.forEach(e=>{const k=exKey(e.n),t=exTop(e),m=exMus(e);if(seen.has(k)||!t||t.r>30||!m||!SPZ[z][4].some(x=>m[x]===2))return;seen.add(k);if(out.length<max)out.push({n:e.n,own:1,t:nextTarget(t),per:t.per})}));
  for(const[,n,v]of TPLX[z]||[]){if(out.length>=max)break;const nm=T(n[0],n[1]),k=exKey(nm);if(seen.has(k)||out.some(o=>{const a=dbMus(o.n),b=dbMus(n[0]);return a&&a===b}))continue;out.push({n:nm,v:Array.isArray(v)?T(v[0],v[1]):v})}
  return out}
 function nextAdvice(){const was=state.cur;state.cur=TK;try{

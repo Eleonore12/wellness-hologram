@@ -115,6 +115,12 @@ describe('sessions and detected activities', () => {
     expect(a.gWeek('2026-12-28').sport).toBe(2);
     expect(a.dayEntries('2027-01-01').map((e: any) => !!e.s)).toEqual([true, false]);
   });
+  it('never offers Hyrox stations as strength exercises', () => {
+    const a = load([day('2027-01-01', [])], sp(S({}), S({ id: 'hx', day: '2026-12-28', type: 'hyrox', zones: [], text: '100 wall balls\n50m sled push' }), S({ id: 'st', day: '2026-12-21', zones: ['glutes'], text: 'Hip thrust\n4x8 60kg' })));
+    const names = J(a.nextAdvice()).force.ex.map((e: any) => e.n);
+    expect(names[0]).toBe('Hip thrust');
+    expect(names.join(' ')).not.toMatch(/wall|sled/i);
+  });
   it('takes an Oura "Other" as a sauna: its own goal, never a workout', () => {
     for (const name of [undefined, 'Sauna', 'Sauna et bain froid']) {
       const a = load([day('2027-01-01', [{ ...w('other', 'other', 75, '18:10'), name, maxHr: 131 }, w('strengthTraining', 'muscu', 52)])], sp());

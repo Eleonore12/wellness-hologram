@@ -4,7 +4,7 @@
 
 ![Wellness Hologram demo: the morning verdict and readiness, the body hologram reacting to a sauna and a coffee, the plan for today and tomorrow, the supplement and coffee checklist, the calendar and log, progress over weeks, and a blood panel read organ by organ](docs/demo.webp)
 
-<sub>A 40-second tour of the whole app, on demo data (the blood panel uses example values) · [watch it in full quality (MP4)](docs/demo.mp4)</sub>
+<sub>A 40-second tour on demo data (the blood panel uses example values) · [watch it in full quality (MP4)](docs/demo.mp4) · recorded before the weekly goals and the [Activities tab](#activities-what-you-trained) were added</sub>
 
 ---
 
@@ -24,25 +24,55 @@ So I built a mirror. Every action of the day (sleep, coffee, training, sauna, a 
 
 Then it does what the dashboards never did: it turns last night and the last seven days into a short, plain-language plan for today or tomorrow.
 
-## A day with it
+The app has two views, one tap apart: **Home**, what the day did to your body, and **Activities**, what you trained.
 
-- **Morning: one sentence.** The app opens on a verdict, not a chart: *"Recovery comes first. Readiness is 73."* Below it are the four numbers that explain it: readiness, 7-day training load, sleep against a 7 h 30 target, and VO2 max.
-- **During the day: the body.** Each logged action lights up the systems it touches. A 45-minute sauna lights up the heart and vessels; a late espresso reaches the brain and, through your sleep, everything else. Every label says whether the effect is favourable or not, and whether it was measured by your devices or is expected from the literature. Tap a label and the detail panel opens on that system, highlighted.
-- **Evening: the plan.** "Plan for tomorrow" weighs your HRV against your 30-day baseline, your sleep debt, your resting heart rate, your temperature and your acute-to-chronic training load, computed from real heart-rate zones (Edwards TRIMP) when your devices record them, plus your weekly minutes in zones 2–3 and 4–5. Then it tells you whether to build, maintain or recover, with timed recommendations: last caffeine before 15:12, daylight within an hour of waking, Zone 2 instead of intervals.
+## Home: a day with it
+
+- **Morning: one sentence.** The app opens on a verdict, not a chart: *"Recovery comes first. Readiness is 73."* Below it, the cards that explain it: readiness, weekly goals, 7-day training load, minutes per heart-rate zone, sleep against a 7 h 30 target, and VO2 max.
+- **During the day: the body.** Each action lights up the systems it touches. A 45-minute sauna lights up the heart and vessels; a late espresso reaches the brain and, through your sleep, everything else. Every label says whether the effect is favourable or not, and whether it was measured by your devices or is expected from the literature. Tap a label and the detail panel opens on that system, highlighted.
 - **Every day: the plate.** One screenshot of Foodvisor's daily summary, read on the phone, turns calories, protein, carbs, fat and fibre into impacts on muscles, gut, heart and metabolism, and into tonight's "still to go" (28 g of protein, 10 g of fibre) and next week's fibre and fuelling advice.
 - **Every day: the checklist.** Supplements and coffee are logged in two taps, each with the time you actually took them. A running total checks each nutrient against its safe limit: vitamin D, caffeine, magnesium, B6 and protein per kilo.
-- **After each workout: the heart.** Average and peak heart rate, minutes per zone and cardio effort from the ring or the watch feed the session's impact and the weekly zone balance.
-- **Over weeks: progress.** Body systems strengthen as habits hold, and personal correlations appear once there is enough data, for example *"HRV −11 % after coffee past 2 pm, across 21 nights"*.
-- **After a workout: the Activities tab.** Type the session the way you would in a notebook ("Crunch, 3x10 at 15.9 kg") and the app reads the exercises, sets and weights, then lights up the targeted muscles in red on the hologram, front and back. It merges with the workout your ring or watch detected, so nothing counts twice. Saunas and cold plunges show up in the same calendar, with their own weekly goal. Sessions carry a type and areas ("Strength training: glutes"), or your own labels, and fill a calendar. The next-session card builds on your plan, your recovery, the muscles that need 48 hours, and your last weights. The red shows what an exercise targets; it is not a measurement.
-- **Every week: the goals.** Three workouts of at least 15 minutes (walks don't count) and two saunas fill in by themselves from the ring and the watch; morning light and a walk after lunch are ticked by hand. From Thursday the card says what is left to fit in, and on Sunday evening a review shows what was met, what was missed, and what it means for the body. After four weeks, days met and days missed are compared on sleep and HRV, as a link and not as proof.
-- **Once or twice a year: the blood panel.** A blood test is a snapshot, so it lives apart from the daily view, behind a block on the Progress page. It opens on a body map with one label per system (thyroid, heart and vessels, liver and metabolism, kidneys, blood and iron, bones and muscles), amber where a result is outside the lab's range. A guided tour then goes organ by organ, with three tabs: Results (each value on its lab range), Meaning, and Habits.
+- **Evening: the plan.** "Plan for tomorrow" weighs your HRV against your 30-day baseline, your sleep debt, your resting heart rate, your temperature and your acute-to-chronic training load, computed from real heart-rate zones (Edwards TRIMP) when your devices record them, plus your weekly minutes in zones 2–3 and 4–5. Then it tells you whether to build, maintain or recover, with timed recommendations: last caffeine before 15:12, daylight within an hour of waking, Zone 2 instead of intervals.
+- **Every week: the goals.** Three workouts of at least 15 minutes (walks don't count) and two saunas fill in by themselves. Ten minutes of morning light therapy and a ten-minute walk after lunch are ticked by hand, and count as met from five days out of seven. From Thursday the card says what is left to fit in. On Sunday at 21:35, a review shows what was met, what was missed, and what it means for the body.
+- **Over weeks: progress.** Body systems strengthen as habits hold, and personal correlations appear once there is enough data, for example *"HRV −11 % after coffee past 2 pm, across 21 nights"*. After four weeks, days when a goal was met are compared with days when it was missed, on sleep and HRV: a link, not a proof.
+- **Once or twice a year: the blood panel.** A blood test is a snapshot, so it lives apart from the daily view, at the end of the Progress page. It opens on a body map with one label per system (thyroid, heart and vessels, liver and metabolism, kidneys, blood and iron, bones and muscles), amber where a result is outside the lab's range. A guided tour then goes organ by organ, with three tabs: Results (each value on its lab range), Meaning, and Habits.
+
+## Activities: what you trained
+
+![Activities, in three screens: a strength session typed as plain text and read into exercises, sets, weights and muscles; the same session on the hologram, front and back, with abs and hip flexors in red; and the calendar, with workouts by label and saunas in orange](docs/activities.webp)
+
+<sub>Example data</sub>
+
+**Write the session the way you would in a notebook.** No form, no exercise picker:
+
+```text
+Warm-up 5 min stair master
+Cable crunch
+3x10 at 15.9kg
+
+Hanging knee raise
+2x10 at 3kg
+3x5 left, right and middle (each)
+
+Double crunch on the cable
+1x6.8kg
+```
+
+- **It reads exercises, sets, reps, weights, times and distances**, in English or French, and shows what it understood as you type. When something is missing, it asks: here, how many reps at 6.8 kg. It knows over fifty families of exercises; for any other, you pick the muscles once and it remembers.
+- **The targeted muscles turn red** on the hologram, front and back: bright for main, dark for secondary. View the last session, or the last seven days to spot what you neglect.
+- **Nothing counts twice.** A logged session merges with the workout your ring or watch recorded at the same time, and takes its length and heart rate. If no device saw it, it still counts.
+- **Labels combine** a type (strength training, cardio, run, Hyrox, HIIT, mobility) with one or more areas (glutes, abs, legs, upper body, full body). The app suggests one from the text, and you can add your own.
+- **After saving:** sets per muscle, your weights against last time, and a target for next time: more reps up to 12, then slightly heavier.
+- **Next session:** the plan for the week, adjusted to your recovery, leaving 48 hours between two strength sessions on the same muscles, with your own exercises and target weights.
+- **Saunas and cold plunges are activities too.** They appear in the same calendar with their own goal, separate from sport, and a link to their effect on the body.
 
 ## Principles
 
 - **Your devices are the source of truth.** Oura leads for everything it measures. Garmin only adds the workouts Oura missed. Anything you log by hand overrides a tag from the same day.
 - **A blood result out of range is a question for a doctor.** The panel explains what each test measures; it does not prescribe.
+- **Targeted is not measured.** Red muscles show what an exercise is meant to work. For a run or a Hyrox with no detail, they show a typical split. The app says so.
 - **Evidence, graded.** Every claim carries a level (A, B or C) and a reference, plus a link to the matching meta-analyses on PubMed.
-- **Deterministic, private.** The impact engine is plain code. No health data is sent to an AI model. It is a single-user app behind your own access code.
+- **Deterministic, private.** The impact engine is plain code, and so is the reading of your workout notes. No health data is sent to an AI model. It is a single-user app behind your own access code.
 - **Bilingual.** English and French, one tap apart.
 
 > Not medical advice. The app summarises research for personal reflection, and its references should be checked before you rely on them.
@@ -51,11 +81,12 @@ Then it does what the dashboards never did: it turns last night and the last sev
 
 | Source | What is read | Rule |
 |---|---|---|
-| **Oura** (OAuth) | Sleep (duration, deep sleep, bedtime), HRV, resting HR, temperature deviation, respiratory rate, readiness, steps, sedentary time (longest inactive stretch, from 5-minute activity classes), workouts (intensity, calories, and heart rate during each session: average, peak, minutes per zone), VO2 max, cardiovascular age, tags (coffee, alcohol, sauna, cold) | Primary source: wins for everything it measures |
+| **Oura** (OAuth) | Sleep (duration, deep sleep, bedtime), HRV, resting HR, temperature deviation, respiratory rate, readiness, steps, sedentary time (longest inactive stretch, from 5-minute activity classes), workouts (intensity, calories, and heart rate during each session: average, peak, minutes per zone), VO2 max, cardiovascular age, tags (coffee, alcohol, sauna, cold) | Primary source: wins for everything it measures. Oura has no sauna activity, so an activity saved as "Other" counts as a sauna, unless you renamed it to something else; "Sauna and cold plunge" also adds a cold plunge, with an estimated length |
 | **Garmin** (Personal API key) | Activities with average and max heart rate, time in each heart-rate zone, Training Effect, training load, calories | Adds the workouts Oura missed; when both saw a session, Oura keeps it and the watch supplies the heart-rate data |
 | **Foodvisor** (screenshot) | Calories, protein, carbs, fat and fibre for the day, read from a screenshot of the Journal screen, on the device (Tesseract OCR, self-hosted); manual entry as a fallback | Stands for the whole day (shake included, as it is logged in Foodvisor) and replaces the meal-protein estimate; a newer screenshot of the same day replaces the older one |
 | **Blood panel** (manual entry) | Up to 22 common tests with their value and the laboratory's own reference range, per sample date | A dated snapshot, kept apart from daily data; values are judged against the range typed from the report, never against an "optimal" range. Reading the lab's PDF is not built yet |
-| **In-app logging** | Supplement checklist (with times), coffees (with times), sauna, cold plunge, alcohol | Stored server-side; overrides Oura tags for the same day |
+| **Workout notes** (plain text) | Exercises, sets, reps, weights, times, distances, label | The text you typed is what is stored, and it is read again each time, so a better reader improves past sessions too. Merged with an Oura or Garmin workout at the same time (within 45 minutes) |
+| **In-app logging** | Supplement checklist (with times), coffees (with times), daily goals, sauna, cold plunge, alcohol | Stored server-side; overrides Oura tags for the same day |
 
 A sync runs every morning (Vercel cron, 05:30 UTC) even if you never open the app, and again on open if the last one is older than two hours. Each sync re-reads the last 14 days, which catches the sleep Oura only publishes once its own app has been opened.
 
@@ -66,9 +97,9 @@ A sync runs every morning (Vercel cron, 05:30 UTC) even if you never open the ap
 1. On vercel.com: **Add New > Project**, then import this repository.
 2. In the project: **Storage**, then add **Upstash for Redis** and connect it to the project. Vercel adds `KV_REST_API_URL` and `KV_REST_API_TOKEN`.
 3. **Settings > Environments > Production > Environment Variables** (see `.env.example`):
-   - `APP_PASSWORD`: your access code (use a long passphrase; it guards health data);
+   - `APP_PASSWORD`: your access code (use a long passphrase; it guards health data, and three wrong attempts lock sign-in for 15 minutes);
    - `SESSION_SECRET` and `CRON_SECRET`: two different random strings (`openssl rand -hex 32`);
-   - `PROFILE_WEIGHT_KG`, `PROFILE_BIRTH_YEAR`, and optionally your Foodvisor goals (`TARGET_KCAL`, `TARGET_PROTEIN_G`, `TARGET_CARBS_G`, `TARGET_FAT_G`, `TARGET_FIBER_G`).
+   - `PROFILE_WEIGHT_KG`, `PROFILE_BIRTH_YEAR`, and optionally your maximum heart rate (`PROFILE_HR_MAX`, otherwise estimated from your age) and your Foodvisor goals (`TARGET_KCAL`, `TARGET_PROTEIN_G`, `TARGET_CARBS_G`, `TARGET_FAT_G`, `TARGET_FIBER_G`).
 4. Redeploy so the variables are picked up. On iPhone, open the address in Safari, then **Share > Add to Home Screen**.
 
 ### 2. Connect Oura
@@ -98,21 +129,31 @@ Error messages: 401/403/404 mean the key has expired, been deleted or been mis-c
 npm install
 cp .env.example .env.local   # at least APP_PASSWORD and SESSION_SECRET
 npm run dev                  # http://localhost:3000; without Redis: in-memory storage and demo mode
-npm test                     # Oura and Garmin normalisation, source merging, heart-rate zones, Foodvisor reading, blood panels, sign-in limit, input validation
+npm test                     # Oura and Garmin normalisation, source merging, heart-rate zones, Foodvisor reading, workout notes, goals,
+                             # blood panels, sign-in limit, input validation
+npm run typecheck
 ```
 
 ## How it's built
 
 - **Next.js 16** (App Router) on Vercel, **Upstash Redis** for storage, a Vercel cron for the morning sync, and a password session cookie.
-- `app/api/`: sign-in, Oura OAuth, manual sync (`/api/sync`), morning sync (`/api/cron`), Garmin test (`/api/garmin/test`), state (`/api/state`), logging (`/api/log`), blood panels (`/api/labs`).
+- `app/api/`: sign-in, Oura OAuth, manual sync (`/api/sync`), morning sync (`/api/cron`), Garmin test (`/api/garmin/test`), state (`/api/state`), logging (`/api/log`), workouts (`/api/sport`), blood panels (`/api/labs`), deployed version (`/api/version`, so the app reloads itself after an update).
 - `lib/sources/`: Oura and Garmin clients, activity classification, source merging.
-- `lib/manual.ts`: validation of logged entries. `lib/labs.ts`: validation and storage rules for blood panels.
-- `public/app/`: the interface, plain JavaScript with Three.js for the hologram. `core.js` holds the data, the impact engine and the plan; `ui.js` holds rendering, the 3D scene and sync; `bilan.js` holds the blood panel (test catalogue, body map, guided tour, entry form); `foodvisor.js` reads the Foodvisor screenshot. With no server reachable, it runs on 60 simulated days.
+- `lib/manual.ts`: validation of logged entries. `lib/sport.ts` and `lib/labs.ts`: validation and storage rules for workouts and blood panels.
+- `public/app/`: the interface, plain JavaScript with Three.js for the holograms. With no server reachable, it runs on 60 simulated days.
+  - `core.js`: data, impact engine and daily plan.
+  - `ui.js`: Home rendering, the organ hologram and sync.
+  - `body.js`: the body's shape (signed distance fields turned into meshes), shared by both holograms.
+  - `sport.js`: reads workout notes, maps exercises to muscles, merges with detected workouts, works out progression and the next session. `sport-ui.js`: the Activities view and the muscle hologram.
+  - `goals.js`: weekly and daily goals, the Sunday review.
+  - `bilan.js`: the blood panel (test catalogue, body map, guided tour, entry form).
+  - `foodvisor.js`: reads the Foodvisor screenshot.
 
 ## What's next
 
 - Open it up: accounts, onboarding, per-user supplement stacks and training plans, so anyone can connect their own Oura or Garmin.
+- A training week you can edit in the app; today it is written in the code.
 - Blood panel: read the laboratory's PDF, add habit and supplement advice per test with evidence grades, and compare panels over time.
-- Import Foodvisor exports for protein and fibre.
+- Import Foodvisor exports instead of screenshots.
 - Oura webhooks, so data arrives without waiting for the morning.
 - On-demand literature search when a pattern shows up in the data.
