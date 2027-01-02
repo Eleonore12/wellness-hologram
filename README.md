@@ -20,16 +20,6 @@ So I went the other way, with three rules:
 
 I would rather see you build your own than use mine. Take the parts that match your life, drop the others, and end up with something that fits you as closely as this one fits me.
 
-### How I build it
-
-Every feature follows the same loop. None of it needs a team.
-
-1. **Start from a friction in my own day.** Example: every evening I was copying a screenshot from a food app into this one. That became the Nutrition tab.
-2. **Look at several mockups, pick one.** A new feature starts as a few designs on screen, and I choose before anything is built.
-3. **Build it with an AI.** I describe what I want in plain words. Claude, Anthropic's AI, writes the code and its tests, and I check the result on my phone.
-4. **Use it the same day.** Each change goes live on my copy right away. What I don't use gets changed or removed.
-5. **Write down why.** The reasons behind a choice are what someone else needs to make a different one.
-
 ### Make it yours
 
 The personal parts are few, and they are easy to find:
@@ -178,7 +168,6 @@ Double crunch on the cable
 - Every meal counts toward my Claude plan's usage.
 - The app cannot wake Claude up. Buttons such as "More ideas with Claude" open Claude with the message already written.
 - If Claude's advice is older than my last meal, the app shows its own suggestions, computed from the numbers.
-- While I test this, the Foodvisor screenshot import stays in Cockpit as a backup.
 
 ### How the connector is built
 
@@ -238,7 +227,6 @@ sequenceDiagram
 | **Oura** (OAuth) | Sleep (duration, deep sleep, bedtime), HRV, resting HR, temperature deviation, respiratory rate, readiness, steps, sedentary time (longest inactive stretch, from 5-minute activity classes), workouts (intensity, calories, and heart rate during each session: average, peak, minutes per zone), VO2 max, cardiovascular age, tags (coffee, alcohol, sauna, cold) | Primary source: wins for everything it measures. Oura has no sauna activity, so an activity saved as "Other" counts as a sauna, unless you renamed it to something else; "Sauna and cold plunge" also adds a cold plunge, with an estimated length |
 | **Garmin** (Personal API key) | Activities with average and max heart rate, time in each heart-rate zone, Training Effect, training load, calories | Adds the workouts Oura missed; when both saw a session, Oura keeps it and the watch supplies the heart-rate data |
 | **Claude** (connector, optional) | Meals with each food, its weight and its nutrients; the day's advice; the weekly review | Claude estimates, the app adds up the totals. Feeds Nutrition and Cockpit. The shake ticked in the checklist is added once |
-| **Foodvisor** (screenshot, backup) | Calories, protein, carbs, fat and fibre for the day, read from a screenshot of the Journal screen, on the device (Tesseract OCR, self-hosted); manual entry as a fallback | When present, it stands for the whole day in Cockpit, shake included; a newer screenshot of the same day replaces the older one. Nutrition keeps showing the logged meals |
 | **Blood panel** (manual entry) | Up to 22 common tests with their value and the laboratory's own reference range, per sample date | A dated snapshot, kept apart from daily data; values are judged against the range typed from the report, never against an "optimal" range. Reading the lab's PDF is not built yet |
 | **Workout notes** (plain text) | Exercises, sets, reps, weights, times, distances, label | The text you typed is what is stored, and it is read again each time, so a better reader improves past sessions too. Merged with an Oura or Garmin workout at the same time (within 45 minutes) |
 | **In-app logging** | Supplement checklist (with times), coffees (with times), daily goals, sauna, cold plunge, alcohol | Stored server-side; overrides Oura tags for the same day |
@@ -322,7 +310,6 @@ npm run typecheck
 ## What's next
 
 - Make it easier to adapt: move the personal settings (supplements, training week, goals) out of the code and into the app.
-- Nutrition: retire the Foodvisor backup once the new flow has held for a few weeks. A photo taken inside the app would need a paid AI key, so it stays out unless going through Claude proves too slow day to day.
 - Blood panel: read the laboratory's PDF.
 - Oura webhooks, so data arrives without waiting for the morning.
 - On-demand literature search when a pattern shows up in the data.
