@@ -241,7 +241,7 @@ function actions(d){
  // nutrition : totaux Foodvisor (capture ou saisie) si présents, sinon l'estimation des protéines
  {const f=d.food,p=nt.protTot,known=!!f||d.nut.prot!=null,im=[],trained=d.sessions.some(s=>s.type!=='cardio'||s.min>=40);
   const now=new Date(),open=d.date===TK&&now.getHours()<20; // journée en cours : les totaux ne sont pas complets
-  if(!known)im.push(I('mus',0,'Attendu','A',T(`Repas pas encore renseignés${p?` (shake : ${fr(p)} g)`:''}. Objectif Foodvisor : ${fr(FT.prot)} g de protéines, ${fr(FT.fib)} g de fibres, ${fr(FT.kcal)} kcal.`,`Meals not logged yet${p?` (shake: ${fr(p)} g)`:''}. Foodvisor goal: ${fr(FT.prot)} g protein, ${fr(FT.fib)} g fibre, ${fr(FT.kcal)} kcal.`),'prot'));
+  if(!known)im.push(I('mus',0,'Attendu','A',T(`Repas pas encore renseignés${p?` (shake : ${fr(p)} g)`:''}. Objectif du jour : ${fr(FT.prot)} g de protéines, ${fr(FT.fib)} g de fibres, ${fr(FT.kcal)} kcal.`,`Meals not logged yet${p?` (shake: ${fr(p)} g)`:''}. Daily target: ${fr(FT.prot)} g protein, ${fr(FT.fib)} g fibre, ${fr(FT.kcal)} kcal.`),'prot'));
   else im.push(I('mus',p>=PT[0]?1:0,'Attendu','A',T(`${fr(p)} g de protéines pour un objectif de ${fr(FT.prot)} g. Repère scientifique : 1,2 à 1,6 g/kg, soit ${fr(PT[0])} à ${fr(PT[1])} g ; au-delà de 1,6 g/kg, le gain de masse maigre plafonne.`,`${fr(p)} g of protein against a ${fr(FT.prot)} g goal. Evidence range: 1.2 to 1.6 g/kg, i.e. ${fr(PT[0])} to ${fr(PT[1])} g; above 1.6 g/kg, lean mass gains plateau.`),'prot'));
   if(f){
    const fb=f.fib;

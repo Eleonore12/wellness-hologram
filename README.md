@@ -2,17 +2,50 @@
 
 **See what your day did to your body.**
 
-![Wellness Hologram demo. Cockpit: the Sunday review of the weekly goals, the body hologram reacting to a sauna and a coffee, the plan, the checklist, the calendar, progress over weeks and a blood panel read organ by organ. Activities: a workout typed as plain text and read as it is typed, the targeted muscles in red, and the calendar with saunas](docs/demo.webp)
+![Wellness Hologram demo. Cockpit: the Sunday review of the weekly goals, the body hologram reacting to a sauna and a coffee, the plan, the checklist, the calendar, progress over weeks and a blood panel read organ by organ, with its habit plan. Activities: a workout typed as plain text and read as it is typed, the targeted muscles in red, and the calendar with saunas. Nutrition: the day on the hologram with what is still missing and three ideas for dinner, a meal corrected in one tap, the weekly review and the calendar](docs/demo.webp)
 
-<sub>A one-minute tour of Cockpit (still named Home in the video), then Activities, on demo data (the blood panel uses example values) · [watch it in full quality (MP4)](docs/demo.mp4)</sub>
+<sub>An 80-second tour of Cockpit, Activities and Nutrition, on demo data (the blood panel uses example values) · [watch it in full quality (MP4)](docs/demo.mp4)</sub>
 
 ---
 
-## Status: a personal app, for now
+## A personal app, and an open recipe
 
-This is the app I use every day, built for one person: me. There is no public instance and no sign-up. My copy runs on my own Vercel account, behind an access code, and reads my own Oura ring and Garmin watch. The engine is tuned to my routine: my supplement stack with real label doses, my training week, and protein targets set from my weight.
+**Wellbeing is hyper-personal.** My sleep, my training week, my supplements, my meals and what I want to improve are mine. An app made for millions of people has to aim at the average user, so it fits no one exactly.
 
-The code is public to show how it's built. If the experiment holds up, the next version will be general: accounts, onboarding, and anyone able to connect their own Oura or Garmin.
+So I went the other way, with three rules:
+
+- **Built for one.** This is the app I use every day, and it is built to fit one person perfectly: me. There is no public instance and no sign-up. My copy runs on my own Vercel account, behind an access code, and reads my own Oura ring and Garmin watch. The engine is tuned to my routine: my supplement stack with real label doses, my training week, my goals and my nutrition targets.
+- **Open to all.** All the code is here, with a setup guide, so anyone can run a copy.
+- **Explained.** This page documents the choices and the trade-offs along with the features, so you can keep what fits you and change the rest.
+
+I would rather see you build your own than use mine. Take the parts that match your life, drop the others, and end up with something that fits you as closely as this one fits me.
+
+### How I build it
+
+Every feature follows the same loop. None of it needs a team.
+
+1. **Start from a friction in my own day.** Example: every evening I was copying a screenshot from a food app into this one. That became the Nutrition tab.
+2. **Look at several mockups, pick one.** A new feature starts as a few designs on screen, and I choose before anything is built.
+3. **Build it with an AI.** I describe what I want in plain words. Claude, Anthropic's AI, writes the code and its tests, and I check the result on my phone.
+4. **Use it the same day.** Each change goes live on my copy right away. What I don't use gets changed or removed.
+5. **Write down why.** The reasons behind a choice are what someone else needs to make a different one.
+
+### Make it yours
+
+The personal parts are few, and they are easy to find:
+
+| To change | Look at |
+|---|---|
+| Supplement stack and doses | `P` in `public/app/core.js` |
+| Training week | `PLANW` in `public/app/core.js`, `WZ` in `public/app/sport.js` |
+| Weekly and daily goals | `GOAL` in `public/app/goals.js` |
+| Weight, birth year, maximum heart rate | environment variables (see `.env.example`) |
+| Nutrition targets | in the app: **Nutrition > Targets** |
+| Dishes suggested for the next meal | `DISH` in `public/app/nutrition.js` |
+| How the nutrition coach behaves | `INSTRUCTIONS` in `lib/mcp.ts` |
+| Habits suggested after a blood panel | `HAB` and `RULE` in `public/app/habits.js` |
+
+The fastest route: fork the repository, open it with an AI coding assistant, and describe your own routine.
 
 ## Why this exists
 
@@ -40,9 +73,9 @@ The app has three views, one tap apart: **Cockpit**, what the day did to your bo
 
 ### What you log
 
-![What you log, in three screens: today's goals and the plate read from a Foodvisor screenshot; supplements, coffee times, sauna and cold plunge; the nutrient totals against their limits, then the day's log](docs/home-logging.webp)
+![What you log, in three screens: today's goals and the plate, filled by the meals logged with Claude; supplements, coffee times, sauna and cold plunge; the nutrient totals against their limits, then the day's log](docs/home-logging.webp)
 
-- **Every day: the plate.** One screenshot of Foodvisor's daily summary, read on the phone, turns calories, protein, carbs, fat and fibre into impacts on muscles, gut, heart and metabolism, and into tonight's "still to go" (28 g of protein, 10 g of fibre) and next week's fibre and fuelling advice.
+- **Every day: the plate.** Calories, protein, carbs, fat and fibre come from the meals logged in Nutrition, and turn into impacts on muscles, gut, heart and metabolism. A screenshot of Foodvisor's daily summary, read on the phone, remains as a backup: when there is one, it wins for that day.
 - **Every day: the checklist.** Supplements and coffee are logged in two taps, each with the time you actually took them. A running total checks each nutrient against its safe limit: vitamin D, caffeine, magnesium, B6 and protein per kilo.
 
 ### Over weeks
@@ -96,22 +129,96 @@ Double crunch on the cable
 
 ## Nutrition: what you ate, and what is missing
 
-![Nutrition, in three screens: the day on the hologram, with protein and fibre in amber, what is still missing and three ideas for the next meal; one meal with the foods recognised, their weights to correct and what it does in the body; the week, with protein per day, training days, what the coach noticed and one trial to come](docs/nutrition.webp)
+![Nutrition, the day, in three screens: the hologram with protein and fibre in amber and calories against the target; what is still missing with three ideas for dinner and the meals of the day; the link with training on one timeline, the blood panel habit and the advice for tomorrow](docs/nutrition-day.webp)
 
 <sub>Example data</sub>
 
-**Log a meal from your own Claude.** Send a photo, a screenshot of a food order or a few words to the Claude app, connected to your copy of Holo. Claude estimates each food and its weight, saves the meal in the app, and writes the advice for what comes next. It runs on your own Claude plan, so the app needs no AI key.
+**Log a meal from your own Claude.** Send a photo, a screenshot of a food order or a few words to the Claude app, connected to your copy of the app. Claude estimates each food and its weight, saves the meal here, and writes the advice for what comes next.
 
-- **The day at a glance.** Protein, fibre, carbs and fat on the body, calories against your target, and what is still missing in grams.
-- **Three ideas for the next meal** that fill the gap and take into account what you already ate. If Claude has not written any yet, the app works them out from a built-in list of dishes.
-- **One meal at a time.** The foods recognised, a weight to correct in one tap, and what the meal does for your muscles, gut and energy. A meal eaten before is logged again in one tap.
+- **The day at a glance.** Protein, fibre, carbs and fat on the body, calories against your target, and what is still missing, in grams.
+- **Three ideas for the next meal** that fill the gap and take into account what you already ate: one to cook, one quick, one to order. If Claude has not written any since your last meal, the app works them out itself from a list of dishes.
 - **Linked to training.** Meals and sessions share one timeline, carbs go up on cardio days, and tomorrow's advice follows the next planned session.
 - **Linked to your blood panel.** The food habits of your plan, such as oily fish or fibre, show here with where you stand.
-- **A calendar** to go back to any day: what you ate, the numbers, and the advice given that evening.
-- **A weekly review.** What the numbers show, how the last trial went, and one single small trial for the week ahead.
-- **Estimates, not measurements.** A photo cannot show the oil in a sauce. Claude says what it is least sure about, and you correct it.
 
-To connect it: **Cockpit > Connections > Claude > Copy address**, then add that address as a custom connector in Claude and enter your access code. You can disconnect it from the same place at any time.
+### One meal
+
+![One meal, in three screens: adding a meal, by opening Claude or by picking a meal eaten before; the chicken avocado bowl with its nutrients and the foods Claude recognised, each with a weight to correct; what the meal does for muscles, gut and energy](docs/nutrition-meal.webp)
+
+- **What Claude recognised.** Each food with its weight, plus what Claude is least sure about. A photo cannot show the oil in a sauce.
+- **Correct a weight in one tap.** The totals follow. To swap a food, tell Claude.
+- **What it does in your body.** Muscles, gut and energy, with the session it came before or after.
+- **Eaten before, in one tap.** Your usual meals are listed with how often you ate them. A shake is ticked in the checklist and counted once.
+
+### Weeks and months
+
+![Weeks and months, in three screens: the calendar with a dot per target reached and a mark on training days, then what the coach said that day; the weekly review with protein per day, what the coach noticed, the previous trial and the next one; the daily targets with their reference](docs/nutrition-weeks.webp)
+
+- **A calendar** to go back to any day: what you ate, the numbers, and the advice given that evening.
+- **A weekly review.** What the numbers show, how the last trial went, and one single small trial for the week ahead. Ask Claude for it, or have it written every Sunday.
+- **Targets you set yourself,** one per nutrient, with the reference for protein and an option to add carbs on cardio days.
+
+### Why it works this way
+
+**The problem.** I logged my meals in Foodvisor, and I liked it: a photo is enough, and it even reads a screenshot of a food order. But I found no way to send the data out automatically. So every evening I imported a screenshot of the day's totals here. Three things followed: the app knew my totals but not my meals, the advice arrived when the day was over, and no suggestion could take into account what I had already eaten.
+
+**The options.**
+
+| Option | What it solves | Why I passed |
+|---|---|---|
+| Keep the food app and read it through Apple Health | No more screenshots | I could not confirm that it writes meals there, and Health carries numbers, not dishes |
+| Switch to a tracker that exports its data | Automatic totals | Still totals without meals, a new subscription, and no guarantee on food-order screenshots |
+| Put an AI inside the app, with an API key | Photo, meals and advice in one place | The API is billed per use, separately from a Claude subscription: a second AI bill |
+| **Let my own Claude log the meals, through a connector** | Photo, screenshots, meal details and advice | **Chosen** |
+
+**The constraint that decided it.** I already pay for Claude Pro, and I did not want to pay for AI twice. A Claude subscription does not cover calls made by an app, but the Claude app itself can use tools you connect to it. So I turned the direction around: the app does not call an AI. My AI calls the app. The app holds no AI key and has no AI bill.
+
+**What it costs in return.**
+
+- The photo is taken in Claude, and the result is read here. Two apps instead of one.
+- Every meal counts toward my Claude plan's usage.
+- The app cannot wake Claude up. Buttons such as "More ideas with Claude" open Claude with the message already written.
+- If Claude's advice is older than my last meal, the app shows its own suggestions, computed from the numbers.
+- While I test this, the Foodvisor screenshot import stays in Cockpit as a backup.
+
+### How the connector is built
+
+The connector uses **MCP** (Model Context Protocol), the standard way to give an AI assistant tools. Here it is one address on my server, `/api/mcp`, answering JSON-RPC over HTTPS. It keeps no session, uses no SDK, and fits in about 200 lines (`lib/mcp.ts`).
+
+```mermaid
+sequenceDiagram
+    actor Me
+    participant C as Claude app (my plan)
+    participant H as My copy of the app
+    Me->>C: Photo of my lunch
+    Note over C: Recognises the foods, estimates the weights
+    C->>H: save_meal (foods, grams, nutrients)
+    H-->>C: Totals, what is left today, workouts
+    C->>H: save_advice (headline, 3 ideas, tomorrow)
+    C-->>Me: A few lines on what it saw and what is left
+    Me->>H: Opens Nutrition, the meal and the advice are there
+```
+
+**Six tools, and nothing else.**
+
+| Tool | What it does |
+|---|---|
+| `get_day` | Reads a day: meals, totals, targets, what is left, workouts |
+| `save_meal` | Logs a meal, or corrects one without creating a duplicate |
+| `delete_meal` | Removes a meal, only when asked |
+| `save_advice` | Writes the day's advice: a headline, up to 3 ideas, a word for tomorrow |
+| `get_week` | Reads a week, with the past reviews and their trials |
+| `save_week_review` | Writes the weekly review and one trial for the week ahead |
+
+**Who does what.** Claude sees and estimates. The app counts and checks: it adds up the totals itself from the foods, refuses impossible values and future dates, and warns Claude when the calories do not match the macros. Instructions sent with the tools tell Claude how to behave: log straight away, correct without duplicating, give round numbers, never push me under my calorie target, and never play doctor.
+
+**Who gets in.** The connector signs in with OAuth and PKCE, which is what Claude expects from a custom connector (`lib/oauth.ts`).
+
+- The consent page asks for the app's access code, with the same lock after three wrong attempts.
+- Only Claude's own return addresses are accepted, so no other app can connect.
+- Tokens are random, stored hashed, valid for one hour and renewed by rotation.
+- **Disconnect**, in Connections, cuts access at once.
+
+**What Claude can see.** My meals, my targets, the day's workouts, the shake ticked in the checklist and its own past reviews. Not my sleep, my supplements or my blood panel.
 
 ## Principles
 
@@ -130,7 +237,8 @@ To connect it: **Cockpit > Connections > Claude > Copy address**, then add that 
 |---|---|---|
 | **Oura** (OAuth) | Sleep (duration, deep sleep, bedtime), HRV, resting HR, temperature deviation, respiratory rate, readiness, steps, sedentary time (longest inactive stretch, from 5-minute activity classes), workouts (intensity, calories, and heart rate during each session: average, peak, minutes per zone), VO2 max, cardiovascular age, tags (coffee, alcohol, sauna, cold) | Primary source: wins for everything it measures. Oura has no sauna activity, so an activity saved as "Other" counts as a sauna, unless you renamed it to something else; "Sauna and cold plunge" also adds a cold plunge, with an estimated length |
 | **Garmin** (Personal API key) | Activities with average and max heart rate, time in each heart-rate zone, Training Effect, training load, calories | Adds the workouts Oura missed; when both saw a session, Oura keeps it and the watch supplies the heart-rate data |
-| **Foodvisor** (screenshot) | Calories, protein, carbs, fat and fibre for the day, read from a screenshot of the Journal screen, on the device (Tesseract OCR, self-hosted); manual entry as a fallback | Stands for the whole day (shake included, as it is logged in Foodvisor) and replaces the meal-protein estimate; a newer screenshot of the same day replaces the older one |
+| **Claude** (connector, optional) | Meals with each food, its weight and its nutrients; the day's advice; the weekly review | Claude estimates, the app adds up the totals. Feeds Nutrition and Cockpit. The shake ticked in the checklist is added once |
+| **Foodvisor** (screenshot, backup) | Calories, protein, carbs, fat and fibre for the day, read from a screenshot of the Journal screen, on the device (Tesseract OCR, self-hosted); manual entry as a fallback | When present, it stands for the whole day in Cockpit, shake included; a newer screenshot of the same day replaces the older one. Nutrition keeps showing the logged meals |
 | **Blood panel** (manual entry) | Up to 22 common tests with their value and the laboratory's own reference range, per sample date | A dated snapshot, kept apart from daily data; values are judged against the range typed from the report, never against an "optimal" range. Reading the lab's PDF is not built yet |
 | **Workout notes** (plain text) | Exercises, sets, reps, weights, times, distances, label | The text you typed is what is stored, and it is read again each time, so a better reader improves past sessions too. Merged with an Oura or Garmin workout at the same time (within 45 minutes) |
 | **In-app logging** | Supplement checklist (with times), coffees (with times), daily goals, sauna, cold plunge, alcohol | Stored server-side; overrides Oura tags for the same day |
@@ -146,7 +254,7 @@ A sync runs every morning (Vercel cron, 05:30 UTC) even if you never open the ap
 3. **Settings > Environments > Production > Environment Variables** (see `.env.example`):
    - `APP_PASSWORD`: your access code (use a long passphrase; it guards health data, and three wrong attempts lock sign-in for 15 minutes);
    - `SESSION_SECRET` and `CRON_SECRET`: two different random strings (`openssl rand -hex 32`);
-   - `PROFILE_WEIGHT_KG`, `PROFILE_BIRTH_YEAR`, and optionally your maximum heart rate (`PROFILE_HR_MAX`, otherwise estimated from your age) and your Foodvisor goals (`TARGET_KCAL`, `TARGET_PROTEIN_G`, `TARGET_CARBS_G`, `TARGET_FAT_G`, `TARGET_FIBER_G`).
+   - `PROFILE_WEIGHT_KG`, `PROFILE_BIRTH_YEAR`, and optionally your maximum heart rate (`PROFILE_HR_MAX`, otherwise estimated from your age) and your starting nutrition targets (`TARGET_KCAL`, `TARGET_PROTEIN_G`, `TARGET_CARBS_G`, `TARGET_FAT_G`, `TARGET_FIBER_G`), which you can change later in the app.
 4. Redeploy so the variables are picked up. On iPhone, open the address in Safari, then **Share > Add to Home Screen**.
 
 ### 2. Connect Oura
@@ -170,6 +278,19 @@ The Garmin Connect Personal API works with a key you create yourself, which the 
 
 Error messages: 401/403/404 mean the key has expired, been deleted or been mis-copied. 5xx means the problem is on Garmin's side, and the next sync retries on its own. When the key expires, create a new one and replace the variable.
 
+### 4. Connect Claude (optional)
+
+Custom connectors are available on Claude plans, Pro included. Nothing to set in Vercel.
+
+1. In the app: **Cockpit > Connections > Claude > Copy address**.
+2. On claude.ai, open the connectors page, then **Add > Add custom connector**, and paste the address. If asked, choose OAuth with automatic registration.
+3. A page asks whether to connect Claude to the app. Enter your access code.
+4. In a new conversation, turn the connector on, then send a photo of a meal.
+
+Two things to know:
+- After an update that adds tools, refresh the connector's tool list in Claude, or remove it and add it again. Your meals stay.
+- For a review that writes itself, ask Claude once: "Every Sunday at 8 pm, write my nutrition review in Holo."
+
 ## Develop
 
 ```bash
@@ -177,16 +298,16 @@ npm install
 cp .env.example .env.local   # at least APP_PASSWORD and SESSION_SECRET
 npm run dev                  # http://localhost:3000; without Redis: in-memory storage and demo mode
 npm test                     # Oura and Garmin normalisation, source merging, heart-rate zones, Foodvisor reading, workout notes, goals,
-                             # blood panels, sign-in limit, input validation
+                             # blood panels, nutrition, the Claude connector, sign-in limit, input validation
 npm run typecheck
 ```
 
 ## How it's built
 
 - **Next.js 16** (App Router) on Vercel, **Upstash Redis** for storage, a Vercel cron for the morning sync, and a password session cookie.
-- `app/api/`: sign-in, Oura OAuth, manual sync (`/api/sync`), morning sync (`/api/cron`), Garmin test (`/api/garmin/test`), state (`/api/state`), logging (`/api/log`), workouts (`/api/sport`), blood panels and the tracked habit plan (`/api/labs`), deployed version (`/api/version`, so the app reloads itself after an update).
+- `app/api/`: sign-in, Oura OAuth, manual sync (`/api/sync`), morning sync (`/api/cron`), Garmin test (`/api/garmin/test`), state (`/api/state`), logging (`/api/log`), workouts (`/api/sport`), blood panels and the tracked habit plan (`/api/labs`), meals and targets (`/api/nutrition`), the Claude connector (`/api/mcp`, with its sign-in under `/api/oauth` and `/oauth/authorize`), deployed version (`/api/version`, so the app reloads itself after an update).
 - `lib/sources/`: Oura and Garmin clients, activity classification, source merging.
-- `lib/mcp.ts`, `lib/oauth.ts`, `lib/meals.ts`: optional Claude connector (MCP over HTTP, OAuth with PKCE), and the meals and advice it writes. `public/app/nutrition.js` and `nutrition-ui.js`: the Nutrition tab.
+- `lib/mcp.ts` and `lib/oauth.ts`: the optional Claude connector (MCP over HTTP, OAuth with PKCE). `lib/meals.ts` and `lib/nutrition.ts`: validation of meals, targets, advice and reviews.
 - `lib/manual.ts`: validation of logged entries. `lib/sport.ts` and `lib/labs.ts`: validation and storage rules for workouts and blood panels.
 - `public/app/`: the interface, plain JavaScript with Three.js for the holograms. With no server reachable, it runs on 60 simulated days.
   - `core.js`: data, impact engine and daily plan.
@@ -195,13 +316,13 @@ npm run typecheck
   - `sport.js`: reads workout notes, maps exercises to muscles, merges with detected workouts, works out progression and the next session. `sport-ui.js`: the Activities view and the muscle hologram.
   - `goals.js`: weekly and daily goals, the Sunday review.
   - `bilan.js`: the blood panel (test catalogue, body map, guided tour, entry form). `habits.js`: the habit plan (one rule per test, sources, follow-up, doctor summary).
+  - `nutrition.js`: totals, targets, next-meal ideas and weekly facts. `nutrition-ui.js`: the Nutrition view.
   - `foodvisor.js`: reads the Foodvisor screenshot.
 
 ## What's next
 
-- Open it up: accounts, onboarding, per-user supplement stacks and training plans, so anyone can connect their own Oura or Garmin.
-- A training week you can edit in the app; today it is written in the code.
+- Make it easier to adapt: move the personal settings (supplements, training week, goals) out of the code and into the app.
+- Nutrition: retire the Foodvisor backup once the new flow has held for a few weeks. A photo taken inside the app would need a paid AI key, so it stays out unless going through Claude proves too slow day to day.
 - Blood panel: read the laboratory's PDF.
-- Import Foodvisor exports instead of screenshots.
 - Oura webhooks, so data arrives without waiting for the morning.
 - On-demand literature search when a pattern shows up in the data.

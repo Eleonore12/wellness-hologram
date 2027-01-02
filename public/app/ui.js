@@ -19,7 +19,7 @@ function renderTimeline(){
  if(matchMedia('(max-width:759px)').matches){const b=tl.querySelector('[aria-pressed=true]');if(b)tl.scrollLeft=b.parentNode.offsetLeft-tl.clientWidth/2+b.parentNode.offsetWidth/2}}
 function renderSys(){$('sys').innerHTML=SYS.map(s=>`<button class="${ST[s.id].st}" data-s="${s.id}" aria-pressed="${sel.t==='s'&&sel.id===s.id}"><b>${esc(s.n)}</b><s></s><small>${STL[ST[s.id].st]}</small></button>`).join('')}
 const vLab=v=>v>1?T('Très positif','Very positive'):v>0?T('Positif','Positive'):v<-1?T('Très négatif','Very negative'):v<0?T('Négatif','Negative'):T('Neutre','Neutral');
-const impLi=(i,lab,btn)=>`<li class="${stOf(i.v)}" data-sys="${i.sys}">${btn?`<button data-a="${btn}">`:''}${swatch(i)}<div class="t"><b>${esc(lab)}</b><em>${vLab(i.v)}</em></div><p>${esc(i.text)}</p><div class="meta"><span>${i.kind==='Mesuré'?T('Mesuré par Oura','Measured by Oura'):i.kind==='Garmin'?T('Mesuré par ta montre Garmin','Measured by your Garmin watch'):i.kind==='Foodvisor'?T('D’après ton journal Foodvisor','From your Foodvisor log'):T('Attendu selon la littérature','Expected from the literature')}</span>${evM(i.grade)}<span>${T('Preuve','Evidence')} ${i.grade}</span>${i.ref?refA(i.ref):''}</div>${btn?'</button>':''}</li>`;
+const impLi=(i,lab,btn)=>`<li class="${stOf(i.v)}" data-sys="${i.sys}">${btn?`<button data-a="${btn}">`:''}${swatch(i)}<div class="t"><b>${esc(lab)}</b><em>${vLab(i.v)}</em></div><p>${esc(i.text)}</p><div class="meta"><span>${i.kind==='Mesuré'?T('Mesuré par Oura','Measured by Oura'):i.kind==='Garmin'?T('Mesuré par ta montre Garmin','Measured by your Garmin watch'):i.kind==='Foodvisor'?T('D’après tes repas notés','From your logged meals'):T('Attendu selon la littérature','Expected from the literature')}</span>${evM(i.grade)}<span>${T('Preuve','Evidence')} ${i.grade}</span>${i.ref?refA(i.ref):''}</div>${btn?'</button>':''}</li>`;
 function renderCard(){
  const d=DAYS[state.cur];let h='';
  if(sel.t==='a'){const a=A.find(x=>x.id===sel.id)||A[0];if(!a)return;sel.id=a.id;
@@ -352,7 +352,7 @@ async function fvRead(file){fvState={reading:true,pct:0};fvOpen();
   fvState={src:'capture',date:r.day==='yesterday'?key(addD(fromKey(TK),-1)):state.cur>TK?TK:state.cur===TK||r.day==='today'?TK:state.cur,v:{kcal:r.kcal,prot:r.prot,carbs:r.carbs,fat:r.fat,fib:r.fib},note:notes.join(' ')||T('Vérifie les chiffres avant d’enregistrer.','Check the numbers before saving.')}}
  catch(e){fvState={src:'manuel',date:state.cur,v:{},note:T('Lecture de la capture impossible. Saisis les chiffres à la main.','Could not read the screenshot. Enter the numbers by hand.')}}
  fvRender()}
-function fvManual(){const f=DAYS[state.cur].food;fvState={src:f?f.src:'manuel',date:state.cur,v:f?{kcal:f.kcal,prot:f.prot,carbs:f.carbs,fat:f.fat,fib:f.fib}:{},note:''};fvOpen()}
+function fvManual(){const f=DAYS[state.cur].food;fvState={src:f&&f.src!=='holo'?f.src:'manuel',date:state.cur,v:f?{kcal:f.kcal,prot:f.prot,carbs:f.carbs,fat:f.fat,fib:f.fib}:{},note:''};fvOpen()}
 function fvSave(){if(!fvState||fvState.reading)return;const date=$('fvDate').value,v={};
  for(const [k] of FVK){const x=Number(String($('fv_'+k).value).replace(',','.'));if(!Number.isFinite(x)||x<0||x>(k==='kcal'?8000:800)){$('fv_'+k).focus();toast(T('Valeur à corriger.','Value to fix.'));return}v[k]=x}
  const d=DAYS[date];if(!d||date>TK){toast(T('Jour hors de l’historique.','Day outside the history.'));return}

@@ -59,7 +59,7 @@ function habVal(id){const h=HAB[id];if(h.get)return h.get();const t=((hpl()||{})
 const habMet=id=>{const v=habVal(id);return v!=null&&v>=HAB[id].goal};
 const habOn=id=>!!hpl()&&hpl().habits.includes(id);
 function habBar(id){const h=HAB[id],v=habVal(id);
- if(v==null)return `<p class="sm">${T('Pas encore de repas notés ces 7 derniers jours : importe tes captures Foodvisor pour suivre cette habitude.','No meals logged in the last 7 days: import your Foodvisor screenshots to track this habit.')}</p>`;
+ if(v==null)return `<p class="sm">${T('Pas encore de repas notés ces 7 derniers jours : note tes repas dans l’onglet Nutrition pour suivre cette habitude.','No meals logged in the last 7 days: log your meals in the Nutrition tab to track this habit.')}</p>`;
  return `<div class="hb-b"><div><span>${T('Ces 7 jours','Last 7 days')}</span><b>${v} ${v<2?TT(h.u).replace(/^(jour|séance|day|session|time)s/,'$1'):TT(h.u)}<small> · ${T('objectif','goal')} ${h.goal}</small></b></div><i><u style="width:${Math.min(100,v/h.goal*100)}%"></u></i></div>`}
 const habSrc=id=>`<div class="hb-s"><span>${evM(HAB[id].g)} ${T('Preuve','Evidence')} ${HAB[id].g}</span>${HAB[id].s.map(s=>`<a class="ref" href="${HSRC[s][1]}" target="_blank" rel="noopener">${esc(HSRC[s][0])}</a>`).join('')}</div>`;
 const habTick=id=>{if(HAB[id].get||!habOn(id))return'';const on=((hpl().ticks||{})[id]||[]).includes(TK);return `<button class="gl-k" data-htick="${id}" aria-pressed="${on}"><i class="gl-c ${on?'x':'t'}">${on?gTick:''}</i><span><b>${T('Fait aujourd’hui','Done today')}</b></span></button>`};
