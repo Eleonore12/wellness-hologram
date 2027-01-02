@@ -2,9 +2,9 @@
 
 **See what your day did to your body.**
 
-![Wellness Hologram demo. Home: the Sunday review of the weekly goals, the body hologram reacting to a sauna and a coffee, the plan, the checklist, the calendar, progress over weeks and a blood panel read organ by organ. Activities: a workout typed as plain text and read as it is typed, the targeted muscles in red, and the calendar with saunas](docs/demo.webp)
+![Wellness Hologram demo. Cockpit: the Sunday review of the weekly goals, the body hologram reacting to a sauna and a coffee, the plan, the checklist, the calendar, progress over weeks and a blood panel read organ by organ. Activities: a workout typed as plain text and read as it is typed, the targeted muscles in red, and the calendar with saunas](docs/demo.webp)
 
-<sub>A one-minute tour of Home, then Activities, on demo data (the blood panel uses example values) · [watch it in full quality (MP4)](docs/demo.mp4)</sub>
+<sub>A one-minute tour of Cockpit (still named Home in the video), then Activities, on demo data (the blood panel uses example values) · [watch it in full quality (MP4)](docs/demo.mp4)</sub>
 
 ---
 
@@ -24,13 +24,13 @@ So I built a mirror. Every action of the day (sleep, coffee, training, sauna, a 
 
 Then it does what the dashboards never did: it turns last night and the last seven days into a short, plain-language plan for today or tomorrow.
 
-The app has two views, one tap apart: **Home**, what the day did to your body, and **Activities**, what you trained.
+The app has three views, one tap apart: **Cockpit**, what the day did to your body, **Activities**, what you trained, and **Nutrition**, what you ate.
 
-## Home: a day with it
+## Cockpit: a day with it
 
 ### Today
 
-![Home today, in three screens: the morning verdict with the readiness score; the body hologram with a sauna selected in the day's timeline and, under them, the detail panel opened on the label tapped, with what the sauna does to the heart and vessels, the level of evidence and the study; the plan for the next day](docs/home-today.webp)
+![Cockpit today, in three screens: the morning verdict with the readiness score; the body hologram with a sauna selected in the day's timeline and, under them, the detail panel opened on the label tapped, with what the sauna does to the heart and vessels, the level of evidence and the study; the plan for the next day](docs/home-today.webp)
 
 <sub>All screens on demo data</sub>
 
@@ -111,7 +111,7 @@ Double crunch on the cable
 - **A weekly review.** What the numbers show, how the last trial went, and one single small trial for the week ahead.
 - **Estimates, not measurements.** A photo cannot show the oil in a sauce. Claude says what it is least sure about, and you correct it.
 
-To connect it: **Home > Connections > Claude > Copy address**, then add that address as a custom connector in Claude and enter your access code. You can disconnect it from the same place at any time.
+To connect it: **Cockpit > Connections > Claude > Copy address**, then add that address as a custom connector in Claude and enter your access code. You can disconnect it from the same place at any time.
 
 ## Principles
 
@@ -190,7 +190,7 @@ npm run typecheck
 - `lib/manual.ts`: validation of logged entries. `lib/sport.ts` and `lib/labs.ts`: validation and storage rules for workouts and blood panels.
 - `public/app/`: the interface, plain JavaScript with Three.js for the holograms. With no server reachable, it runs on 60 simulated days.
   - `core.js`: data, impact engine and daily plan.
-  - `ui.js`: Home rendering, the organ hologram and sync.
+  - `ui.js`: Cockpit rendering, the organ hologram and sync.
   - `body.js`: the body's shape (signed distance fields turned into meshes), shared by both holograms.
   - `sport.js`: reads workout notes, maps exercises to muscles, merges with detected workouts, works out progression and the next session. `sport-ui.js`: the Activities view and the muscle hologram.
   - `goals.js`: weekly and daily goals, the Sunday review.

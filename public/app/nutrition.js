@@ -20,7 +20,7 @@ function nuGoal(k){const t=nuBase();return t.adjust&&nuLong(k)?{...t,carbs:t.car
 function nuLeft(k){const t=nuTot(k)||nuSum([]),g=nuGoal(k);return Object.fromEntries(NK.map(x=>[x,Math.max(0,Math.round(g[x]-t[x]))]))}
 /** Un objectif compte comme tenu à partir de 90 %. */
 const nuHeld=(k,x)=>{const t=nuTot(k);return!!t&&t.src!=='shake'&&t[x]>=nuGoal(k)[x]*.9};
-/** Les repas alimentent aussi Home. Une capture Foodvisor du même jour reste prioritaire : c'est le filet de sécurité. */
+/** Les repas alimentent aussi Cockpit. Une capture Foodvisor du même jour reste prioritaire : c'est le filet de sécurité. */
 function nuSync(){for(const k in DAYS){const d=DAYS[k],ms=nuMeals(k);if(d.food&&d.food.src!=='holo')continue;
  if(ms.length){const t=nuTot(k);d.food={kcal:t.kcal,prot:t.prot,carbs:t.carbs,fat:t.fat,fib:t.fib,src:'holo',at:ms[ms.length-1].at}}else if(d.food)d.food=null;else continue;
  if(d.saved)d.saved.food=JSON.stringify(d.food)}}
