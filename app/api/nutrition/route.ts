@@ -19,6 +19,9 @@ export async function GET(req: Request) {
   return json({ month: m, meals, notes });
 }
 
+/** L'app garde la qualité écrite par Claude quand elle corrige ou reprend un repas. */
+const fromApp = (q: any) => (q ? { ...Object.fromEntries(Object.entries(q.marks ?? {}).map(([k, v]: [string, any]) => [k, { level: v?.n, why: v?.why }])), summary: q.text, next_time: q.next } : undefined);
+
 /** Depuis l'app : corriger ou remanger un repas ({ meal }), ou changer les objectifs ({ targets }). */
 export async function POST(req: Request) {
   if (!(await isSignedIn())) return no();
@@ -33,7 +36,7 @@ export async function POST(req: Request) {
   if (!m || (m.id !== undefined && (typeof m.id !== 'string' || !MEAL_ID.test(m.id)))) return NextResponse.json({ error: 'Repas invalide.' }, { status: 400 });
   const old = m.id ? (await store.getMealsMonth(`${m.id.slice(0, 4)}-${m.id.slice(4, 6)}-01`)).find((x) => x.id === m.id) : undefined;
   if (m.id && !old) return NextResponse.json({ error: 'Ce repas n’existe plus.' }, { status: 404 });
-  const r = cleanMeal({ date: old?.day ?? m.day, time: m.time, name: m.name, note: m.note, items: Array.isArray(m.items) ? m.items.map((i: any) => ({ name: i?.name, grams: i?.g, kcal: i?.kcal, protein_g: i?.prot, carbs_g: i?.carbs, fat_g: i?.fat, fiber_g: i?.fib })) : [] });
+  const r = cleanMeal({ date: old?.day ?? m.day, time: m.time, name: m.name, note: m.note, items: Array.isArray(m.items) ? m.items.map((i: any) => ({ name: i?.name, grams: i?.g, kcal: i?.kcal, protein_g: i?.prot, carbs_g: i?.carbs, fat_g: i?.fat, fiber_g: i?.fib, comment: i?.why, plants: i?.plants })) : [], quality: fromApp(m.quality) });
   if (!r.ok) return NextResponse.json({ error: 'Repas invalide.' }, { status: 400 });
   const meal = old ? { ...r.value, id: old.id } : r.value;
   await store.putMeal(meal);

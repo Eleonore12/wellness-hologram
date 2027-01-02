@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { handle } from '../lib/mcp';
+import { cleanMeal, cleanQuality, plantsOf, qualityScore, qualityWord } from '../lib/meals';
 import { cleanNote, cleanReview, cleanTargets, dayTargets, monday } from '../lib/nutrition';
 import { getReviews, setTargets } from '../lib/store';
 import { nutritionState } from '../lib/sync';
@@ -13,7 +14,7 @@ function load(S: any, at = '2027-01-10T17:00:00') {
   const el = { addEventListener() {}, innerHTML: '', style: {}, classList: { add() {}, remove() {}, toggle() {} } };
   const ctx: any = vm.createContext({ Date: D, console, localStorage: { getItem: () => null, setItem() {} }, document: { addEventListener() {}, getElementById: () => el, documentElement: { lang: 'fr' }, querySelector: () => null }, setInterval() {}, navigator: {}, location: {}, window: {}, matchMedia: () => ({ matches: false }) });
   const src = ['core.js', 'bilan.js', 'goals.js', 'habits.js', 'sport.js', 'nutrition.js'].map((f) => readFileSync(`public/app/${f}`, 'utf8')).join('\n');
-  vm.runInContext(src + '\n;globalThis.API={load:s=>{MODE="live";loadLive(s)},DAYS,NUT,FT,changesOf,nuTot,nuGoal,nuLeft,nuHeld,nuOptions,nuHead,nuWeek,nuFacts,nuEffects,nuNote,nuPut,nuDrop,nuScale,nuAgain,nuTomorrow,DISH};', ctx);
+  vm.runInContext(src + '\n;globalThis.API={load:s=>{MODE="live";loadLive(s)},DAYS,NUT,FT,changesOf,nuTot,nuGoal,nuLeft,nuHeld,nuOptions,nuHead,nuWeek,nuFacts,nuEffects,nuNote,nuPut,nuDrop,nuScale,nuAgain,nuTomorrow,DISH,nuQual,qScore,qWord,qDay,nuPlants,qWeak,nuDemo};', ctx);
   ctx.API.load({ days: [], manual: {}, sources: {}, ...S });
   return ctx.API;
 }
@@ -95,5 +96,75 @@ describe('coach texts and targets', () => {
     expect((await rpc('save_advice', { date: '2026-12-15', headline: 'Bien.' })).saved).toBe(true);
     expect((await rpc('get_day', { date: '2026-12-15' })).advice_shown.headline).toBe('Bien.');
     expect((await nutritionState()).targets.prot).toBe(120);
+  });
+});
+
+const mk = (o: Record<string, number>) => ({ marks: Object.fromEntries(Object.entries(o).map(([k, n]) => [k, { n, why: 'x' }])), text: 'Bien.' });
+const wire = (o: Record<string, number>, more = {}) => ({ ...Object.fromEntries(Object.entries(o).map(([k, level]) => [k, { level, why: 'x' }])), summary: 'Bien.', ...more });
+const LUNCH = { fats: 3, protein: 3, carbs: 3, processing: 2, vegetables: 1 };
+
+describe('meal quality', () => {
+  it('validates levels, reasons and summary, and accepts a partial rating', () => {
+    expect(cleanQuality(wire(LUNCH)).ok).toBe(true);
+    expect(cleanQuality(wire({ carbs: 3 })).ok).toBe(true);
+    expect(cleanQuality(wire({})).ok).toBe(false);
+    expect(cleanQuality(wire({ carbs: 4 })).ok).toBe(false);
+    expect(cleanQuality({ ...wire({ carbs: 3 }), summary: '' }).ok).toBe(false);
+    expect(cleanQuality(wire({ carbs: 3 }, { next_time: { title: '' } })).ok).toBe(false);
+  });
+  it('gives the same overall word on the server and in the app', () => {
+    const a = load(nut([]));
+    for (const o of [LUNCH, { ...LUNCH, vegetables: 3 }, { carbs: 1 }, { fats: 2, carbs: 2 }, { fats: 3 }] as Record<string, number>[]) {
+      const q = (cleanQuality(wire(o)) as any).value, FR: any = { excellent: 'Excellent', 'very good': 'Très bon', good: 'Bon', 'to improve': 'À améliorer' };
+      expect(a.qWord(a.qScore({ quality: q }))).toBe(FR[qualityWord(qualityScore(q))]);
+    }
+    expect(qualityWord(qualityScore((cleanQuality(wire(LUNCH)) as any).value))).toBe('very good');
+  });
+  it('rates the day from its meals, larger meals counting more, and ignores unrated ones', () => {
+    const big = { ...meal('2027-01-09', '13:00', { kcal: 900 }), quality: mk({ vegetables: 1, fats: 3 }) }, small = { ...meal('2027-01-09', '20:00', { kcal: 100 }), quality: mk({ vegetables: 3 }) };
+    const a = load(nut([big, small, meal('2027-01-09', '16:00')])), q = a.nuQual('2027-01-09');
+    expect(q).toMatchObject({ n: 2, of: 3 });
+    expect(q.marks.find((x: any) => x.k === 'vegetables').n).toBe(1);
+    expect(a.qDay(q)).toContain('Marge de progrès : légumes');
+    expect(a.nuQual('2027-01-08')).toBeNull();
+  });
+  it('counts a plant once, whatever its accent or plural', () => {
+    const m = (day: string, plants: string[]) => ({ ...meal(day, '13:00'), items: [{ ...it_(), plants }] });
+    const ms = [m('2027-01-08', ['Tomates', 'Épinards', 'pois chiches']), m('2027-01-09', ['tomate', 'épinard', 'pois chiche', 'ail'])], a = load(nut(ms));
+    expect(a.nuPlants(['2027-01-08', '2027-01-09'])).toHaveLength(4);
+    expect(plantsOf(ms as any)).toHaveLength(4);
+  });
+  it('names the marker that is most often missing, and when', () => {
+    const ms = ['04', '05', '06'].flatMap((d) => [{ ...meal(`2027-01-${d}`, '13:00'), quality: mk({ vegetables: 1, fats: 3 }) }, { ...meal(`2027-01-${d}`, '20:00'), quality: mk({ vegetables: 3, fats: 3 }) }]);
+    const a = load(nut(ms));
+    expect(a.qWeak(['2027-01-04', '2027-01-05', '2027-01-06'])).toEqual({ t: 'Légumes à compléter, surtout le midi', x: '3 repas sur 6 cette semaine-là.' });
+    expect(a.qWeak(['2027-01-04'])).toBeNull();
+  });
+  it('builds a demo where every meal is rated', () => {
+    const a = load(nut([])); a.nuDemo();
+    expect(a.NUT.meals.every((m: any) => m.quality && Object.keys(m.quality.marks).length >= 2)).toBe(true);
+  });
+  it('logs a rating with the meal, and rates an older meal without touching its foods', async () => {
+    const tool = async (name: string, a: any) => { const r: any = await handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: a } }); const t = r.result.content[0].text; return r.result.isError ? t : JSON.parse(t); };
+    const food = { name: 'Riz', grams: 150, kcal: 195, protein_g: 4, carbs_g: 42, fat_g: 0, fiber_g: 1 }, date = '2026-11-03';
+    const bare = await tool('save_meal', { date, time: '12:00', name: 'Riz', items: [food] });
+    expect(bare.quality_missing).toBeTruthy();
+    const before = (await tool('get_day', { date })).meals[0];
+    expect(before.quality).toBeNull();
+    const r = await tool('rate_meal', { id: bare.saved.id, quality: wire({ carbs: 1, vegetables: 1 }), foods: [{ name: 'riz', comment: 'Peu de fibres', plants: [] }] });
+    expect(r.overall).toBe('to improve');
+    const after = (await tool('get_day', { date })).meals[0];
+    expect(after.totals).toEqual(before.totals);
+    expect(after.quality).toMatchObject({ overall: 'to improve', carbs: 1 });
+    expect(await tool('rate_meal', { id: bare.saved.id, quality: wire({ carbs: 1 }), foods: [{ name: 'Poulet' }] })).toContain('Unknown food');
+    expect(await tool('rate_meal', { id: 'x', quality: wire({ carbs: 1 }) })).toContain('Unknown meal');
+    const full = await tool('save_meal', { date, time: '20:00', name: 'Saumon', items: [{ ...food, name: 'Lentilles', plants: ['lentille'] }], quality: wire(LUNCH) });
+    expect(full.quality).toBe('very good');
+    const w = await tool('get_week', { week_start: date });
+    expect(w.different_plants).toEqual({ count: 1, list: ['lentille'] });
+  });
+  it('refuses a bad rating without losing the reason', () => {
+    const r = cleanMeal({ name: 'x', items: [{ name: 'a', grams: 1, kcal: 1, protein_g: 0, carbs_g: 0, fat_g: 0, fiber_g: 0 }], quality: wire({ carbs: 9 }) });
+    expect(r).toMatchObject({ ok: false }); expect((r as any).error).toContain('quality.carbs');
   });
 });

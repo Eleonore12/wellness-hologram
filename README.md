@@ -119,16 +119,36 @@ Double crunch on the cable
 
 ## Nutrition: what you ate, and what is missing
 
-![Nutrition, the day, in three screens: the hologram with protein and fibre in amber and calories against the target; what is still missing with three ideas for dinner and the meals of the day; the link with training on one timeline, the blood panel habit and the advice for tomorrow](docs/nutrition-day.webp)
+![Nutrition, the day, in three screens: the hologram with protein and fibre in amber and calories against the target; what is still missing with three ideas for dinner and the quality of the day; the link with training on one timeline, the blood panel habit and the advice for tomorrow](docs/nutrition-day.webp)
 
 <sub>Example data</sub>
 
-**Log a meal from your own Claude.** Send a photo, a screenshot of a food order or a few words to the Claude app, connected to your copy of the app. Claude estimates each food and its weight, saves the meal here, and writes the advice for what comes next.
+**Log a meal from your own Claude.** Send a photo, a screenshot of a food order or a few words to the Claude app, connected to your copy of the app. Claude estimates each food and its weight, rates the quality of the meal, saves it here, and writes the advice for what comes next.
 
 - **The day at a glance.** Protein, fibre, carbs and fat on the body, calories against your target, and what is still missing, in grams.
 - **Three ideas for the next meal** that fill the gap and take into account what you already ate: one to cook, one quick, one to order. If Claude has not written any since your last meal, the app works them out itself from a list of dishes.
 - **Linked to training.** Meals and sessions share one timeline, carbs go up on cardio days, and tomorrow's advice follows the next planned session.
 - **Linked to your blood panel.** The food habits of your plan, such as oily fish or fibre, show here with where you stand.
+
+### Was it a good meal?
+
+![Meal quality, in three screens: a chicken avocado bowl rated very good, with five markers and vegetables in amber; the quality of a day and the rating of each meal; the quality of a week day by day, what is missing most often, and the number of different plants eaten](docs/nutrition-quality.webp)
+
+Numbers say how much I ate, not whether it was good. So each meal also gets a rating, on five markers, each with the reason behind it:
+
+| Marker | What it looks at |
+|---|---|
+| Good fats | Oily fish, olive oil, avocado and nuts, against saturated or fried fats |
+| Protein | Enough of it, and from a good source |
+| Carbs | Whole grains, pulses and whole fruit, against added sugar and refined starch |
+| Minimally processed | Raw or simply cooked foods, against ultra-processed ones |
+| Vegetables | Enough on the plate, potatoes excluded |
+
+- **Calories do not count in the rating.** A large meal can be excellent, above all on a training day.
+- **Always a next step.** One small change for the next time, such as a handful of spinach in the bowl.
+- **The same five markers for a meal, a day and a week,** so progress is visible. The week also shows what is missing most often, and when.
+- **Variety.** The number of different plants eaten in the week, out of 30. In [the American Gut study](https://pmc.ncbi.nlm.nih.gov/articles/PMC5954204/), people eating more than 30 a week had a more diverse gut microbiome than those eating 10 or fewer.
+- **Who rates.** Claude sets the level of each marker, following written criteria (`QUALITY` in `lib/mcp.ts`). The app computes the overall word, the day and the week. It is an estimate from a photo, not a nutritional score.
 
 ### One meal
 
@@ -171,7 +191,7 @@ Double crunch on the cable
 
 ### How the connector is built
 
-The connector uses **MCP** (Model Context Protocol), the standard way to give an AI assistant tools. Here it is one address on my server, `/api/mcp`, answering JSON-RPC over HTTPS. It keeps no session, uses no SDK, and fits in about 200 lines (`lib/mcp.ts`).
+The connector uses **MCP** (Model Context Protocol), the standard way to give an AI assistant tools. Here it is one address on my server, `/api/mcp`, answering JSON-RPC over HTTPS. It keeps no session, uses no SDK, and fits in about 250 lines (`lib/mcp.ts`).
 
 ```mermaid
 sequenceDiagram
@@ -180,19 +200,20 @@ sequenceDiagram
     participant H as My copy of the app
     Me->>C: Photo of my lunch
     Note over C: Recognises the foods, estimates the weights
-    C->>H: save_meal (foods, grams, nutrients)
+    C->>H: save_meal (foods, grams, nutrients, quality)
     H-->>C: Totals, what is left today, workouts
     C->>H: save_advice (headline, 3 ideas, tomorrow)
     C-->>Me: A few lines on what it saw and what is left
     Me->>H: Opens Nutrition, the meal and the advice are there
 ```
 
-**Six tools, and nothing else.**
+**Seven tools, and nothing else.**
 
 | Tool | What it does |
 |---|---|
 | `get_day` | Reads a day: meals, totals, targets, what is left, workouts |
-| `save_meal` | Logs a meal, or corrects one without creating a duplicate |
+| `save_meal` | Logs a meal with its quality, or corrects one without creating a duplicate |
+| `rate_meal` | Rates the quality of a meal already logged, without changing its foods |
 | `delete_meal` | Removes a meal, only when asked |
 | `save_advice` | Writes the day's advice: a headline, up to 3 ideas, a word for tomorrow |
 | `get_week` | Reads a week, with the past reviews and their trials |
@@ -226,7 +247,7 @@ sequenceDiagram
 |---|---|---|
 | **Oura** (OAuth) | Sleep (duration, deep sleep, bedtime), HRV, resting HR, temperature deviation, respiratory rate, readiness, steps, sedentary time (longest inactive stretch, from 5-minute activity classes), workouts (intensity, calories, and heart rate during each session: average, peak, minutes per zone), VO2 max, cardiovascular age, tags (coffee, alcohol, sauna, cold) | Primary source: wins for everything it measures. Oura has no sauna activity, so an activity saved as "Other" counts as a sauna, unless you renamed it to something else; "Sauna and cold plunge" also adds a cold plunge, with an estimated length |
 | **Garmin** (Personal API key) | Activities with average and max heart rate, time in each heart-rate zone, Training Effect, training load, calories | Adds the workouts Oura missed; when both saw a session, Oura keeps it and the watch supplies the heart-rate data |
-| **Claude** (connector, optional) | Meals with each food, its weight and its nutrients; the day's advice; the weekly review | Claude estimates, the app adds up the totals. Feeds Nutrition and Cockpit. The shake ticked in the checklist is added once |
+| **Claude** (connector, optional) | Meals with each food, its weight, its nutrients and its quality; the day's advice; the weekly review | Claude estimates, the app adds up the totals. Feeds Nutrition and Cockpit. The shake ticked in the checklist is added once |
 | **Blood panel** (manual entry) | Up to 22 common tests with their value and the laboratory's own reference range, per sample date | A dated snapshot, kept apart from daily data; values are judged against the range typed from the report, never against an "optimal" range. Reading the lab's PDF is not built yet |
 | **Workout notes** (plain text) | Exercises, sets, reps, weights, times, distances, label | The text you typed is what is stored, and it is read again each time, so a better reader improves past sessions too. Merged with an Oura or Garmin workout at the same time (within 45 minutes) |
 | **In-app logging** | Supplement checklist (with times), coffees (with times), daily goals, sauna, cold plunge, alcohol | Stored server-side; overrides Oura tags for the same day |
