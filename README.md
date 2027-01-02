@@ -65,7 +65,7 @@ The app has three views, one tap apart: **Cockpit**, what the day did to your bo
 
 ![What you log, in three screens: today's goals and the plate, filled by the meals logged with Claude; supplements, coffee times, sauna and cold plunge; the nutrient totals against their limits, then the day's log](docs/home-logging.webp)
 
-- **Every day: the plate.** Calories, protein, carbs, fat and fibre come from the meals logged in Nutrition, and turn into impacts on muscles, gut, heart and metabolism. A screenshot of Foodvisor's daily summary, read on the phone, remains as a backup: when there is one, it wins for that day.
+- **Every day: the plate.** Calories, protein, carbs, fat and fibre come from the meals logged in Nutrition, and turn into impacts on muscles, gut, heart and metabolism.
 - **Every day: the checklist.** Supplements and coffee are logged in two taps, each with the time you actually took them. A running total checks each nutrient against its safe limit: vitamin D, caffeine, magnesium, B6 and protein per kilo.
 
 ### Over weeks
