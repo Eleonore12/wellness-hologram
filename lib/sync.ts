@@ -2,6 +2,7 @@ import { garminKept, pullGarmin, typeCounts } from './garmin';
 import { garminConfigured, garminFields, keyDaysLeft } from './sources/garmin';
 import { tanaka } from './sources/hr';
 import { droppedGarmin, mergeSources, upsertDays } from './sources/merge';
+import { localNow, mealTotals } from './meals';
 import { addNames, fetchOura, fetchWorkouts, freshTokens, heartHistory, normalizeOura, ouraConfigured, type OuraRaw } from './sources/oura';
 import * as store from './store';
 import type { DailyRecord } from './types';
@@ -86,6 +87,22 @@ export async function sync(): Promise<{ ok: boolean; log: string[]; days: number
   return { ok: true, log, days: all.length };
 }
 
+/** Objectifs du jour réglés dans Foodvisor. */
+export const foodTargets = () => ({
+  kcal: Number(process.env.TARGET_KCAL) || 1800,
+  prot: Number(process.env.TARGET_PROTEIN_G) || 106,
+  carbs: Number(process.env.TARGET_CARBS_G) || 217,
+  fat: Number(process.env.TARGET_FAT_G) || 64,
+  fib: Number(process.env.TARGET_FIBER_G) || 29,
+});
+
+async function claudeState() {
+  const status = await store.getClaudeStatus();
+  const meals = await store.getMealsMonth(localNow().day);
+  const last = meals[meals.length - 1];
+  return { connected: Boolean(status), last: last ? { name: last.name, day: last.day, time: last.time, ...mealTotals(last) } : null };
+}
+
 export async function loadState() {
   const tokens = await store.getOuraTokens();
   return {
@@ -100,18 +117,12 @@ export async function loadState() {
       weightKg: Number(process.env.PROFILE_WEIGHT_KG) || 54,
       birthYear: Number(process.env.PROFILE_BIRTH_YEAR) || 1995,
       hrMax: (await store.getHrMax()) ?? null,
-      // Objectifs du jour réglés dans Foodvisor
-      food: {
-        kcal: Number(process.env.TARGET_KCAL) || 1800,
-        prot: Number(process.env.TARGET_PROTEIN_G) || 106,
-        carbs: Number(process.env.TARGET_CARBS_G) || 217,
-        fat: Number(process.env.TARGET_FAT_G) || 64,
-        fib: Number(process.env.TARGET_FIBER_G) || 29,
-      },
+      food: foodTargets(),
     },
     heart: await store.getHeart(),
     labs: await store.getLabs(),
     labPlan: (await store.getLabPlan()) ?? null,
     sport: await store.getSport(),
+    claude: await claudeState(),
   };
 }

@@ -100,7 +100,7 @@ Double crunch on the cable
 - **A blood result out of range is a question for a doctor.** The panel explains what each test measures and suggests studied habits; it does not diagnose or prescribe, and it hands over to a doctor when a habit is not the answer.
 - **Targeted is not measured.** Red muscles show what an exercise is meant to work. For a run or a Hyrox with no detail, they show a typical split. The app says so.
 - **Evidence, graded.** Every claim carries a level (A, B or C) and a reference, plus a link to the matching meta-analyses on PubMed.
-- **Deterministic, private.** The impact engine is plain code, and so is the reading of your workout notes. No health data is sent to an AI model. It is a single-user app behind your own access code.
+- **Deterministic, private.** The impact engine is plain code, and so is the reading of your workout notes. The app itself sends no health data to an AI model. If you connect Claude (optional), your Claude can read and log your meals, and read your targets and the day's workouts; disconnecting it takes one tap. It is a single-user app behind your own access code.
 - **Bilingual.** English and French, one tap apart.
 
 > Not medical advice. The app summarises research for personal reflection, and its references should be checked before you rely on them.
@@ -167,6 +167,7 @@ npm run typecheck
 - **Next.js 16** (App Router) on Vercel, **Upstash Redis** for storage, a Vercel cron for the morning sync, and a password session cookie.
 - `app/api/`: sign-in, Oura OAuth, manual sync (`/api/sync`), morning sync (`/api/cron`), Garmin test (`/api/garmin/test`), state (`/api/state`), logging (`/api/log`), workouts (`/api/sport`), blood panels and the tracked habit plan (`/api/labs`), deployed version (`/api/version`, so the app reloads itself after an update).
 - `lib/sources/`: Oura and Garmin clients, activity classification, source merging.
+- `lib/mcp.ts`, `lib/oauth.ts`, `lib/meals.ts`: optional Claude connector (MCP over HTTP, OAuth with PKCE), and the meals it logs.
 - `lib/manual.ts`: validation of logged entries. `lib/sport.ts` and `lib/labs.ts`: validation and storage rules for workouts and blood panels.
 - `public/app/`: the interface, plain JavaScript with Three.js for the holograms. With no server reachable, it runs on 60 simulated days.
   - `core.js`: data, impact engine and daily plan.

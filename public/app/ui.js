@@ -408,6 +408,8 @@ async function doSync(quiet){if(syncing)return;syncing=true;renderSettings();
   if(!quiet)toast(j.ok?T('Synchronisé','Synced'):T('Synchro terminée sans nouvelles données : voir le journal.','Sync finished with no new data: see the log.'))}
  catch(e){if(!quiet)toast(T('Synchro impossible pour l’instant.','Sync failed for now.'))}
  syncing=false;renderSettings()}
+async function copyClaude(){const u=location.origin+'/api/mcp';try{await navigator.clipboard.writeText(u);toast(T('Adresse copiée.','Address copied.'))}catch(e){toast(u)}}
+async function dropClaude(b){b.disabled=true;try{const r=await fetch('/api/claude',{method:'DELETE'});if(r.status===401){location.href='/login';return}if(!r.ok)throw 0;LIVE.claude={...LIVE.claude,connected:false};renderSettings();toast(T('Claude n’a plus accès à Holo.','Claude no longer has access to Holo.'))}catch(e){b.disabled=false;toast(T('Déconnexion impossible pour l’instant.','Could not disconnect for now.'))}}
 function renderSettings(){const S=LIVE,box=$('conn');if(!box)return;
  $('demoNote').hidden=MODE==='live';
  if(!S){box.innerHTML=`<p class="note">${T('Aperçu hors ligne : la page n’est pas reliée au serveur de l’app, les données sont des exemples.','Offline preview: this page is not connected to the app server, data are examples.')}</p>`;return}
@@ -422,12 +424,14 @@ function renderSettings(){const S=LIVE,box=$('conn');if(!box)return;
  else gtxt=T('Clé configurée · lance un test','Key set · run a test');
  if(S.sources.garmin&&gd!=null)gtxt+=gd<=0?' · '+T('clé expirée : crée-en une nouvelle','key expired: create a new one'):gd<=10?' · '+T(`clé expire dans ${gd} j`,`key expires in ${gd} d`):'';
  const garmin=row('Garmin',gok&&!(gd!=null&&gd<=0),gtxt,S.sources.garmin?`<button class="btn ghost" id="gTest" ${gtesting?'disabled':''}>${gtesting?T('Test…','Testing…'):T('Tester','Test')}</button>`:'');
+ const C=S.claude||{},cl=C.last,claude=row('Claude',!!C.connected,C.connected?T('Connecté','Connected')+(cl?` · ${T('dernier repas','last meal')} : ${esc(cl.name)}, ${fr(cl.kcal)} kcal, ${fr(cl.prot)} g ${T('de protéines','protein')}, ${fr(cl.fib)} g ${T('de fibres','fibre')} (${esc(cl.day.slice(8)+'/'+cl.day.slice(5,7))}, ${esc(cl.time)})`:' · '+T('aucun repas reçu','no meal received yet')):T('Ajoute cette adresse comme connecteur dans Claude','Add this address as a connector in Claude'),
+  C.connected?`<button class="btn ghost" id="clOff">${T('Déconnecter','Disconnect')}</button>`:`<button class="btn ghost" id="clCopy">${T('Copier l’adresse','Copy address')}</button>`);
  const last=S.lastSync?new Date(S.lastSync).toLocaleString(LG==='en'?'en-GB':'fr-FR',{dateStyle:'medium',timeStyle:'short'}):T('jamais','never');
- box.innerHTML=oura+garmin+`<div class="sync"><span>${T('Dernière synchro','Last sync')} : <b>${esc(last)}</b>${MODE==='demo'?' · '+T('mode démo','demo mode'):''}${S.persistent?'':' · '+T('stockage non configuré, rien n’est conservé','storage not configured, nothing is kept')}</span><button class="btn" id="syncBtn" ${syncing?'disabled':''}>${syncing?T('Synchro…','Syncing…'):T('Synchroniser','Sync now')}</button></div>`
+ box.innerHTML=oura+garmin+claude+`<div class="sync"><span>${T('Dernière synchro','Last sync')} : <b>${esc(last)}</b>${MODE==='demo'?' · '+T('mode démo','demo mode'):''}${S.persistent?'':' · '+T('stockage non configuré, rien n’est conservé','storage not configured, nothing is kept')}</span><button class="btn" id="syncBtn" ${syncing?'disabled':''}>${syncing?T('Synchro…','Syncing…'):T('Synchroniser','Sync now')}</button></div>`
   +(S.syncLog&&S.syncLog.length?`<details><summary>${T('Journal de synchro','Sync log')}</summary><ul class="slog">${S.syncLog.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></details>`:'')
   +`<form method="post" action="/api/logout"><button class="btn ghost" type="submit">${T('Se déconnecter','Sign out')}</button></form>`}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
- if(b.id==='syncBtn')doSync(false);else if(b.id==='gTest')testGarmin();else if(b.dataset.mp)manualEdit(b.dataset.mp,true);else if(b.dataset.mm)manualEdit(b.dataset.mm,false)});
+ if(b.id==='syncBtn')doSync(false);else if(b.id==='gTest')testGarmin();else if(b.id==='clCopy')copyClaude();else if(b.id==='clOff')dropClaude(b);else if(b.dataset.mp)manualEdit(b.dataset.mp,true);else if(b.dataset.mm)manualEdit(b.dataset.mm,false)});
 
 /* ---------- démarrage ---------- */
 async function boot(){
