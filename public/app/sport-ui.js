@@ -175,8 +175,8 @@ function renderSport(){const box=$('sportBox');if(!box)return;SP.lg=LG;if(SP.vie
  if(SP.view==='home'){const H=holoData();m3Attach(H.lv,H.cap+'. '+musLabel(H.lv))}else if(SP.view==='show'){const s=SPORT.sessions.find(x=>x.id===SP.id),lv=musOf(s).lv;m3Attach(lv,musLabel(lv))}}
 /** Après une synchro ou un changement ailleurs : ne touche jamais au texte en cours de saisie. */
 function sportRefresh(){if(!isSport())return;if(SP.view==='new'&&SP.lg===LG){const D=SP.draft;if(!D.edit&&!D.act&&!D.hand){const a=freeActs(D.day,D.id).pop();if(a){setAct(D,a);$('spW').innerHTML=whenPanel()}}return}renderSport()}
-function setView(v){const h=document.documentElement,was=h.dataset.view||'home';if(was===v)return;if(v==='sport')SP.homeY=scrollY;h.dataset.view=v;document.querySelectorAll('[data-vw]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.vw===v));
- if(v==='sport'){renderSport();scrollTo(0,0)}else scrollTo(0,SP.homeY)}
+function setView(v){const h=document.documentElement,was=h.dataset.view||'home';if(was===v)return;if(was==='home')SP.homeY=scrollY;h.dataset.view=v;document.querySelectorAll('[data-vw]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.vw===v));
+ if(v==='sport'){renderSport();scrollTo(0,0)}else if(v==='nutri'){Object.assign(NU,{v:'home',day:TK});renderNutri();scrollTo(0,0);nuReload()}else scrollTo(0,SP.homeY)}
 const go=(v,o)=>{Object.assign(SP,{view:v},o);renderSport();scrollTo(0,0)};
 /** Envoie une modification ; en démo, elle reste sur l'appareil. Renvoie vrai si c'est enregistré. */
 async function spPost(body,del){

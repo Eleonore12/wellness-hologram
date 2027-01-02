@@ -151,6 +151,7 @@ HRMAX=S.profile?.hrMax||Math.round(208-.7*(new Date().getFullYear()-BIRTH));
  for(const x of S.heart?.vo2||[])if(DAYS[x.day])DAYS[x.day].vo2=x.v;
  for(const x of S.heart?.cva||[])if(DAYS[x.day])DAYS[x.day].cva=x.v;
  if(typeof applySport==='function'){SPORT={sessions:[],types:[],zones:[],mus:{},...(S.sport||{})};applySport()}
+ if(typeof nuLoad==='function')nuLoad(S.nutrition);
 }
 const demoSave=()=>{try{localStorage.setItem('holo-demo',JSON.stringify(state.edits))}catch(e){}};
 function applyDemoEdits(){try{state.edits=JSON.parse(localStorage.getItem('holo-demo')||'{}')||{}}catch(e){state.edits={}}
@@ -256,14 +257,14 @@ function actions(d){
   }else if(d.nut.fiber!=null)im.push(I('int',d.nut.fiber?1:0,'Attendu','B',d.nut.fiber?T('Fibres et légumes aux repas : bon pour le microbiome.','Fibre and vegetables at meals: good for the microbiome.'):T('Peu de fibres aujourd’hui.','Little fibre today.')));
   if(d.nut.ultra)im.push(I('met',-1,'Attendu','B',T('Aliments ultra-transformés notés dans Foodvisor.','Ultra-processed foods logged in Foodvisor.')));
   if(d.nut.late)im.push(I('hor',-1,'Attendu','C',T('Repas tardif : peut retarder l’endormissement.','Late meal: may delay sleep onset.')));
-  const src=f?(f.src==='capture'?T('capture Foodvisor','Foodvisor screenshot'):T('saisie','manual entry'))+(f.at?' · '+hh(new Date(f.at).toTimeString().slice(0,5)):''):'';
+  const src=f?(f.src==='capture'?T('capture Foodvisor','Foodvisor screenshot'):f.src==='holo'?T('repas notés avec Claude','meals logged with Claude'):T('saisie','manual entry'))+(f.at?' · '+hh(new Date(f.at).toTimeString().slice(0,5)):''):'';
   const gaps=[];if(f){if(p<FT.prot)gaps.push(T(`${fr(FT.prot-p)} g de protéines (deux œufs ≈ 13 g, 150 g de yaourt grec ≈ 15 g)`,`${fr(FT.prot-p)} g of protein (two eggs ≈ 13 g, 150 g of Greek yoghurt ≈ 15 g)`));if(f.fib<FT.fib)gaps.push(T(`${fr(FT.fib-f.fib)} g de fibres (150 g de lentilles cuites ≈ 12 g, 125 g de framboises ≈ 8 g, 1 c. à s. de chia ≈ 4 g)`,`${fr(FT.fib-f.fib)} g of fibre (150 g of cooked lentils ≈ 12 g, 125 g of raspberries ≈ 8 g, 1 tbsp of chia ≈ 4 g)`))}
-  const reco=!known?T('Importe la capture de ton écran Journal Foodvisor dans la checklist, ou saisis tes totaux à la main.','Import a screenshot of your Foodvisor Journal screen in the checklist, or enter your totals by hand.')
+  const reco=!known?T('Note tes repas dans l’onglet Nutrition, ou importe ta capture Foodvisor dans la checklist.','Log your meals in the Nutrition tab, or import your Foodvisor screenshot in the checklist.')
    :f?(gaps.length?T(`${open?'D’ici ce soir, il te reste':'Il t’a manqué'} ${gaps.join(T(' et ',' and '))}.`,`${open?'Still to go tonight:':'You were short of'} ${gaps.join(' and ')}.`)+(open&&f.kcal<FT.kcal?T(` Budget restant : ≈ ${fr(FT.kcal-f.kcal)} kcal.`,` Remaining budget: ≈ ${fr(FT.kcal-f.kcal)} kcal.`):''):T('Protéines et fibres au rendez-vous.','Protein and fibre both on target.'))
    :p<PT[0]?T(`Il te manque ≈ ${fr(PT[0]-p)} g de protéines : un yaourt grec ou deux œufs au dîner suffisent.`,`You are ≈ ${fr(PT[0]-p)} g of protein short: a Greek yoghurt or two eggs at dinner will do.`):T('Cible de protéines atteinte.','Protein target reached.');
   A.push({id:'nut',l:'Nutrition',sub:f?`${fr(f.kcal)} kcal · ${fr(p)} g ${T('prot.','prot.')} · ${fr(f.fib)} g ${T('fibres','fibre')}`:known?T(`${fr(p)} g de protéines`,`${fr(p)} g protein`):T('repas à noter','meals to log'),
    q:f?T(`Calories ${fr(f.kcal)} / ${fr(FT.kcal)} · protéines ${fr(p)} / ${fr(FT.prot)} g · glucides ${fr(f.carbs)} / ${fr(FT.carbs)} g · lipides ${fr(f.fat)} / ${fr(FT.fat)} g · fibres ${fr(f.fib)} / ${fr(FT.fib)} g · ${src}`,`Calories ${fr(f.kcal)} / ${fr(FT.kcal)} · protein ${fr(p)} / ${fr(FT.prot)} g · carbs ${fr(f.carbs)} / ${fr(FT.carbs)} g · fat ${fr(f.fat)} / ${fr(FT.fat)} g · fibre ${fr(f.fib)} / ${fr(FT.fib)} g · ${src}`)
-    :known?T(`Repas ${d.nut.prot} g${d.checks.shake?' + shake 22 g':''} de protéines`,`Meals ${d.nut.prot} g${d.checks.shake?' + shake 22 g':''} of protein`):T('Importe ta capture Foodvisor dans la checklist.','Import your Foodvisor screenshot in the checklist.'),im,reco})}
+    :known?T(`Repas ${d.nut.prot} g${d.checks.shake?' + shake 22 g':''} de protéines`,`Meals ${d.nut.prot} g${d.checks.shake?' + shake 22 g':''} of protein`):T('Note tes repas dans l’onglet Nutrition.','Log your meals in the Nutrition tab.'),im,reco})}
  // compléments soir
  {const c=d.checks,done=(c.mag?1:0)+(c.mela?1:0);
   A.push({id:'soir',l:T('Compléments soir','Evening supplements'),sub:done?`${done}/2`:T('à venir','to come'),q:T(`Magnésium ${c.mag?fr(nt.mg||0)+' mg (avec électrolytes)':'à prendre'} · mélatonine ${c.mela?'1,7 mg prise':'à prendre'}`,`Magnesium ${c.mag?fr(nt.mg||0)+' mg (with electrolytes)':'to take'} · melatonin ${c.mela?'1.7 mg taken':'to take'}`),

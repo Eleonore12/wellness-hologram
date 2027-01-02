@@ -94,13 +94,32 @@ Double crunch on the cable
 - **Next session:** the plan for the week, adjusted to your recovery, leaving 48 hours between two strength sessions on the same muscles, with your own exercises and target weights.
 - **Saunas and cold plunges are activities too.** They appear in the same calendar with their own goal, separate from sport, and a link to their effect on the body.
 
+## Nutrition: what you ate, and what is missing
+
+![Nutrition, in three screens: the day on the hologram, with protein and fibre in amber, what is still missing and three ideas for the next meal; one meal with the foods recognised, their weights to correct and what it does in the body; the week, with protein per day, training days, what the coach noticed and one trial to come](docs/nutrition.webp)
+
+<sub>Example data</sub>
+
+**Log a meal from your own Claude.** Send a photo, a screenshot of a food order or a few words to the Claude app, connected to your copy of Holo. Claude estimates each food and its weight, saves the meal in the app, and writes the advice for what comes next. It runs on your own Claude plan, so the app needs no AI key.
+
+- **The day at a glance.** Protein, fibre, carbs and fat on the body, calories against your target, and what is still missing in grams.
+- **Three ideas for the next meal** that fill the gap and take into account what you already ate. If Claude has not written any yet, the app works them out from a built-in list of dishes.
+- **One meal at a time.** The foods recognised, a weight to correct in one tap, and what the meal does for your muscles, gut and energy. A meal eaten before is logged again in one tap.
+- **Linked to training.** Meals and sessions share one timeline, carbs go up on cardio days, and tomorrow's advice follows the next planned session.
+- **Linked to your blood panel.** The food habits of your plan, such as oily fish or fibre, show here with where you stand.
+- **A calendar** to go back to any day: what you ate, the numbers, and the advice given that evening.
+- **A weekly review.** What the numbers show, how the last trial went, and one single small trial for the week ahead.
+- **Estimates, not measurements.** A photo cannot show the oil in a sauce. Claude says what it is least sure about, and you correct it.
+
+To connect it: **Home > Connections > Claude > Copy address**, then add that address as a custom connector in Claude and enter your access code. You can disconnect it from the same place at any time.
+
 ## Principles
 
 - **Your devices are the source of truth.** Oura leads for everything it measures. Garmin only adds the workouts Oura missed. Anything you log by hand overrides a tag from the same day.
 - **A blood result out of range is a question for a doctor.** The panel explains what each test measures and suggests studied habits; it does not diagnose or prescribe, and it hands over to a doctor when a habit is not the answer.
 - **Targeted is not measured.** Red muscles show what an exercise is meant to work. For a run or a Hyrox with no detail, they show a typical split. The app says so.
 - **Evidence, graded.** Every claim carries a level (A, B or C) and a reference, plus a link to the matching meta-analyses on PubMed.
-- **Deterministic, private.** The impact engine is plain code, and so is the reading of your workout notes. The app itself sends no health data to an AI model. If you connect Claude (optional), your Claude can read and log your meals, and read your targets and the day's workouts; disconnecting it takes one tap. It is a single-user app behind your own access code.
+- **Deterministic, private.** The impact engine is plain code, and so is the reading of your workout notes. The app itself sends no health data to an AI model. If you connect Claude (optional), your Claude can read and log your meals, write its advice in the app, and read your targets and workouts, but not your blood panel or sleep; disconnecting it takes one tap. It is a single-user app behind your own access code.
 - **Bilingual.** English and French, one tap apart.
 
 > Not medical advice. The app summarises research for personal reflection, and its references should be checked before you rely on them.
@@ -167,7 +186,7 @@ npm run typecheck
 - **Next.js 16** (App Router) on Vercel, **Upstash Redis** for storage, a Vercel cron for the morning sync, and a password session cookie.
 - `app/api/`: sign-in, Oura OAuth, manual sync (`/api/sync`), morning sync (`/api/cron`), Garmin test (`/api/garmin/test`), state (`/api/state`), logging (`/api/log`), workouts (`/api/sport`), blood panels and the tracked habit plan (`/api/labs`), deployed version (`/api/version`, so the app reloads itself after an update).
 - `lib/sources/`: Oura and Garmin clients, activity classification, source merging.
-- `lib/mcp.ts`, `lib/oauth.ts`, `lib/meals.ts`: optional Claude connector (MCP over HTTP, OAuth with PKCE), and the meals it logs.
+- `lib/mcp.ts`, `lib/oauth.ts`, `lib/meals.ts`: optional Claude connector (MCP over HTTP, OAuth with PKCE), and the meals and advice it writes. `public/app/nutrition.js` and `nutrition-ui.js`: the Nutrition tab.
 - `lib/manual.ts`: validation of logged entries. `lib/sport.ts` and `lib/labs.ts`: validation and storage rules for workouts and blood panels.
 - `public/app/`: the interface, plain JavaScript with Three.js for the holograms. With no server reachable, it runs on 60 simulated days.
   - `core.js`: data, impact engine and daily plan.

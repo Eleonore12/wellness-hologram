@@ -3,6 +3,7 @@ import { garminConfigured, garminFields, keyDaysLeft } from './sources/garmin';
 import { tanaka } from './sources/hr';
 import { droppedGarmin, mergeSources, upsertDays } from './sources/merge';
 import { localNow, mealTotals } from './meals';
+import type { Targets } from './nutrition';
 import { addNames, fetchOura, fetchWorkouts, freshTokens, heartHistory, normalizeOura, ouraConfigured, type OuraRaw } from './sources/oura';
 import * as store from './store';
 import type { DailyRecord } from './types';
@@ -87,14 +88,25 @@ export async function sync(): Promise<{ ok: boolean; log: string[]; days: number
   return { ok: true, log, days: all.length };
 }
 
-/** Objectifs du jour réglés dans Foodvisor. */
-export const foodTargets = () => ({
-  kcal: Number(process.env.TARGET_KCAL) || 1800,
-  prot: Number(process.env.TARGET_PROTEIN_G) || 106,
-  carbs: Number(process.env.TARGET_CARBS_G) || 217,
-  fat: Number(process.env.TARGET_FAT_G) || 64,
-  fib: Number(process.env.TARGET_FIBER_G) || 29,
-});
+/** Objectifs du jour : ceux réglés dans l'app, sinon ceux des variables (Foodvisor). */
+export async function foodTargets(): Promise<Targets> {
+  return (await store.getTargets()) ?? {
+    kcal: Number(process.env.TARGET_KCAL) || 1800,
+    prot: Number(process.env.TARGET_PROTEIN_G) || 106,
+    carbs: Number(process.env.TARGET_CARBS_G) || 217,
+    fat: Number(process.env.TARGET_FAT_G) || 64,
+    fib: Number(process.env.TARGET_FIBER_G) || 29,
+    adjust: true,
+  };
+}
+
+/** Repas et conseils de trois mois (le mois en cours et les deux d'avant), bilans et objectifs. Les mois plus anciens sont lus à la demande. */
+export async function nutritionState() {
+  const month = localNow().day.slice(0, 7);
+  const months = [0, 1, 2].map((n) => { const d = new Date(`${month}-01T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() - n); return d.toISOString().slice(0, 10); });
+  const [meals, notes, weeks, targets] = await Promise.all([Promise.all(months.map(store.getMealsMonth)), Promise.all(months.map(store.getNotesMonth)), store.getReviews(), foodTargets()]);
+  return { months: months.map((m) => m.slice(0, 7)), meals: meals.flat(), notes: notes.flat(), weeks: weeks.slice(-26), targets };
+}
 
 async function claudeState() {
   const status = await store.getClaudeStatus();
@@ -117,12 +129,13 @@ export async function loadState() {
       weightKg: Number(process.env.PROFILE_WEIGHT_KG) || 54,
       birthYear: Number(process.env.PROFILE_BIRTH_YEAR) || 1995,
       hrMax: (await store.getHrMax()) ?? null,
-      food: foodTargets(),
+      food: await foodTargets(),
     },
     heart: await store.getHeart(),
     labs: await store.getLabs(),
     labPlan: (await store.getLabPlan()) ?? null,
     sport: await store.getSport(),
     claude: await claudeState(),
+    nutrition: await nutritionState(),
   };
 }

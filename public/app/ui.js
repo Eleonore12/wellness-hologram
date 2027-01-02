@@ -100,12 +100,12 @@ function applyStatic(){
  document.querySelectorAll('[data-en-aria]').forEach(e=>{if(e.dataset.frAria==null)e.dataset.frAria=e.getAttribute('aria-label');e.setAttribute('aria-label',LG==='en'?e.dataset.enAria:e.dataset.frAria)});
  document.querySelectorAll('[data-lg]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lg===LG))}
 function setLang(l){if(l===LG)return;LG=l;try{localStorage.setItem('holo-lang',l)}catch(e){}setData();applyStatic();renderProg();renderAll()}
-function renderAll(){
+function renderAll(){nuSync();
  const d=DAYS[state.cur];A=actions(d);ST=sysStates(A);
  if(sel.t==='a'&&!A.some(a=>a.id===sel.id))sel={t:'a',id:A.find(a=>a.id==='sauna')?'sauna':A[0].id};
  renderTimeline();renderHeader();renderSys();renderCard();renderChecklist();renderNutrients();renderCal();renderLog();renderPlan();renderSettings();renderVerdict();renderBento();
  if(typeof labPool!=='undefined')labPool.forEach(e=>e.innerHTML='<b></b><span></span>');
- colorOrgans();hot();if(typeof sportRefresh==='function')sportRefresh()}
+ colorOrgans();hot();if(typeof sportRefresh==='function')sportRefresh();if(typeof nutriRefresh==='function')nutriRefresh()}
 /* Heure proposée pour un nouveau café : maintenant si c'est aujourd'hui, sinon 2 h après le précédent (08:00 pour le premier). Toujours modifiable. */
 function coffeeDefault(d){const r5=m=>{m=Math.min(23*60+55,Math.round(m/5)*5);return pad(Math.floor(m/60))+':'+pad(m%60)};
  if(d.date===TK)return r5(mins(nowHM()));const l=d.coffees[d.coffees.length-1];return l?r5(mins(l)+120):'08:00'}
@@ -334,7 +334,7 @@ function manualGroup(d){
   st(T('Alcool','Alcohol'),T('verres','drinks'),d.alcohol||0,'alc')+'</div>'}
 /* ---------- assiette Foodvisor ---------- */
 function foodGroup(d){const f=d.food,row=(l,v,t,u)=>`<div class="fvm"><span>${l}</span><b>${fr(v)}</b><small>/ ${fr(t)} ${u}</small></div>`;
- return `<div class="grp fvg"><h3>${T('Assiette du jour','Today’s plate')}<span class="cfn">${f?(f.src==='capture'?T('capture Foodvisor','Foodvisor screenshot'):T('saisie','manual entry'))+(f.at?' · '+new Date(f.at).toTimeString().slice(0,5):''):''}</span></h3>`+
+ return `<div class="grp fvg"><h3>${T('Assiette du jour','Today’s plate')}<span class="cfn">${f?(f.src==='capture'?T('capture Foodvisor','Foodvisor screenshot'):f.src==='holo'?T('repas notés avec Claude','meals logged with Claude'):T('saisie','manual entry'))+(f.at?' · '+new Date(f.at).toTimeString().slice(0,5):''):''}</span></h3>`+
   (f?`<div class="fvms">${row(T('Calories','Calories'),f.kcal,FT.kcal,'kcal')+row(T('Protéines','Protein'),f.prot,FT.prot,'g')+row(T('Glucides','Carbs'),f.carbs,FT.carbs,'g')+row(T('Lipides','Fat'),f.fat,FT.fat,'g')+row(T('Fibres','Fibre'),f.fib,FT.fib,'g')}</div>`:`<p class="cfh" style="margin:0 0 10px">${T('Prends une capture de ton écran Journal dans Foodvisor (celui avec les quatre anneaux) et importe-la : les chiffres sont lus sur ton appareil, rien n’est envoyé.','Take a screenshot of your Foodvisor Journal screen (the one with the four rings) and import it: the numbers are read on your device, nothing is uploaded.')}</p>`)+
   `<div class="fva"><label class="cfa fvbtn">${ic('plus')}<span>${f?T('Nouvelle capture','New screenshot'):T('Importer une capture Foodvisor','Import a Foodvisor screenshot')}</span><input type="file" accept="image/*" data-fvfile hidden></label><button class="cfa" data-fvman>${f?T('Corriger','Edit'):T('Saisir à la main','Enter by hand')}</button></div></div>`}
 const FVK=[['kcal','Calories','kcal'],['prot',['Protéines','Protein'],'g'],['carbs',['Glucides','Carbs'],'g'],['fat',['Lipides','Fat'],'g'],['fib',['Fibres','Fibre'],'g']];
@@ -393,7 +393,7 @@ async function fetchState(){
   if(r.ok&&(r.headers.get('content-type')||'').includes('json'))return await r.json()}catch(e){}
  return null}
 function useState(S){LIVE=S;
- if(S&&((S.days&&S.days.length)||S.sources.oura||S.sources.garmin)){MODE='live';loadLive(S)}else{MODE='demo';genDemo();applyDemoEdits();SPORT=demoSport();applySport()}
+ if(S&&((S.days&&S.days.length)||S.sources.oura||S.sources.garmin)){MODE='live';loadLive(S)}else{MODE='demo';genDemo();applyDemoEdits();SPORT=demoSport();applySport();nuDemo()}
  if(!DAYS[state.cur])state.cur=TK}
 let gtesting=false;
 async function testGarmin(){if(gtesting)return;gtesting=true;renderSettings();

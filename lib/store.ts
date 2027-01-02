@@ -2,6 +2,7 @@ import { Redis } from '@upstash/redis';
 import type { DailyRecord, ManualDay, OuraTokens } from './types';
 import type { LabPanel, LabPlan } from './labs';
 import type { Meal } from './meals';
+import type { CoachNote, Targets, WeekReview } from './nutrition';
 import { emptySport, type SportData } from './sport';
 
 /**
@@ -130,3 +131,12 @@ export const getMeals = async (day: string) => Object.values(await store().hall<
 export const getMealsMonth = async (day: string) => Object.values(await store().hall<Meal>(mealKey(day))).sort((a, b) => (a.day + a.time).localeCompare(b.day + b.time));
 export const putMeal = (m: Meal) => store().hset(mealKey(m.day), m.id, m);
 export const dropMeal = (id: string) => store().hdel(mealKey(`${id.slice(0, 4)}-${id.slice(4, 6)}-01`), id);
+
+/* ---------- objectifs et textes du coach ---------- */
+export const getTargets = () => store().get<Targets>('holo:nutTargets');
+export const setTargets = (t: Targets) => store().set('holo:nutTargets', t);
+const noteKey = (day: string) => `holo:coach:${day.slice(0, 7)}`;
+export const getNotesMonth = async (day: string) => Object.values(await store().hall<CoachNote>(noteKey(day)));
+export const putNote = (n: CoachNote) => store().hset(noteKey(n.day), n.day, n);
+export const getReviews = async () => Object.values(await store().hall<WeekReview>('holo:weeks')).sort((a, b) => a.week.localeCompare(b.week));
+export const putReview = (r: WeekReview) => store().hset('holo:weeks', r.week, r);
